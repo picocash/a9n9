@@ -1,0 +1,12 @@
+{
+  "title": "US Crypto & Stablecoin Rule Watch",
+  "type": "object",
+  "schemaVersion": 1,
+  "properties": {
+    "days": { "title": "Look back (days)", "type": "integer", "description": "Documents published in the last N days.", "default": 14, "minimum": 1, "maximum": 365 },
+    "terms": { "title": "Search terms", "type": "array", "editor": "stringList", "description": "Federal Register full-text search terms. Leave empty for the built-in stablecoin and digital-asset set.", "default": [] },
+    "types": { "title": "Document types", "type": "array", "editor": "select", "items": { "type": "string", "enum": ["Rule", "Proposed Rule", "Notice", "Presidential Document"] }, "description": "Leave empty for all types.", "default": [] },
+    "onTopicOnly": { "title": "Only documents about the topic", "type": "boolean", "description": "Keep a document only when the topic is in its title or abstract, not merely mentioned somewhere in the text.", "default": true },
+    "hashFullText": { "title": "Hash the official text", "type": "boolean", "description": "Fetch each document's official full-text file and return its size and SHA-256, so you can prove later what the text said.", "default": true }
+  }
+}

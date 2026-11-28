@@ -1,0 +1,10 @@
+{
+  "actorSpecification": 1,
+  "name": "us-crypto-rule-watch",
+  "title": "US Crypto & Stablecoin Rule Watch",
+  "description": "New US federal rules, proposed rules and notices on stablecoins and digital assets, straight from the Federal Register: agency, type, dates, comment deadline, official links, and a SHA-256 of the official text.",
+  "version": "0.1",
+  "input": "./input_schema.json",
+  "dockerfile": "../Dockerfile",
+  "storages": { "dataset": { "actorSpecification": 1, "views": { "overview": { "title": "Documents", "transformation": { "fields": ["date", "kind", "agencies", "title", "commentsClose", "effectiveOn", "url", "pdfUrl", "sha256"] }, "display": { "component": "table" } } } } }
+}

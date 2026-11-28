@@ -1,0 +1,10 @@
+{
+  "actorSpecification": 1,
+  "name": "claim-source-checker",
+  "title": "Claim Source Checker",
+  "description": "Checks whether each quote or figure really appears on the page it is attributed to. Returns found / close match / not found, the matching passage, the fetch time and a SHA-256 of the page.",
+  "version": "0.1",
+  "input": "./input_schema.json",
+  "dockerfile": "../Dockerfile",
+  "storages": { "dataset": { "actorSpecification": 1, "views": { "overview": { "title": "Results", "transformation": { "fields": ["verdict", "claim", "url", "matched", "score", "httpStatus", "fetchedAt", "sha256"] }, "display": { "component": "table" } } } } }
+}

@@ -1,0 +1,21 @@
+{
+  "title": "Claim Source Checker",
+  "type": "object",
+  "schemaVersion": 1,
+  "properties": {
+    "checks": {
+      "title": "Claims to check",
+      "type": "array",
+      "description": "One item per claim: the source URL and the exact quote, number or sentence that is said to be on that page.",
+      "editor": "json",
+      "prefill": [{ "url": "https://www.rfc-editor.org/rfc/rfc9110.html", "claim": "The 402 (Payment Required) status code is reserved for future use." }]
+    },
+    "closeMatchThreshold": {
+      "title": "Close-match threshold",
+      "type": "integer",
+      "description": "When the exact text is not on the page, the best-matching passage is reported as a close match if at least this percentage of the claim's words appear in it, in order.",
+      "default": 80, "minimum": 50, "maximum": 100
+    }
+  },
+  "required": ["checks"]
+}

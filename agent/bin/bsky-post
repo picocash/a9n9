@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // bsky-post '<text>' | bsky-post --file <path> — publish a post on Bluesky (caps: 4/day, shared counter 'bsky'; logged as bsky.post)
-import { counter, enforce, ledger, out, textArg, suspicious, claimGuard, topicGuard } from './_lib.mjs';
+import { sellOnly, counter, enforce, ledger, out, textArg, suspicious, claimGuard, topicGuard } from './_lib.mjs';
 import { createPost, postUrl } from './_bsky.mjs';
+sellOnly('Posting on Bluesky');
 const { text } = textArg(process.argv.slice(2));
 if (!text) { out({ ok: false, error: "usage: bsky-post '<text>' | bsky-post --file <path>" }); process.exit(2); }
 if (text.length > 300) { out({ ok: false, error: `text is ${text.length} chars; Bluesky allows 300` }); process.exit(2); }

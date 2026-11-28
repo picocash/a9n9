@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // x-post '<text>' | x-post --file <path> — publish a post via the X API (caps enforced, logged as x.post; a URL in the text costs $0.20 instead of $0.015)
-import { enforce, ledger, out, policy, textArg, suspicious, claimGuard, topicGuard } from './_lib.mjs';
+import { sellOnly, enforce, ledger, out, policy, textArg, suspicious, claimGuard, topicGuard } from './_lib.mjs';
 import { x, hasUrl, PRICE, apiError } from './_x.mjs';
+sellOnly('Posting on X');
 const { text } = textArg(process.argv.slice(2));
 if (!text) { out({ ok: false, error: "usage: x-post '<text>' | x-post --file <path>" }); process.exit(2); }
 // Links through the X API cost $0.20 a post (13x a plain post) and earn nothing extra: the same link goes out free on Bluesky and Nostr.

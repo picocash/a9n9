@@ -6,6 +6,13 @@ export const HOME = '/home/ubuntu/a9n9/agent001';
 export const policy = JSON.parse(fs.readFileSync(`${HOME}/policy.json`, 'utf8'));
 export const env = (f) => Object.fromEntries(fs.readFileSync(f, 'utf8').split('\n').filter(l => /^[A-Z_0-9]+=/.test(l)).map(l => { const i = l.indexOf('='); return [l.slice(0, i), l.slice(i + 1).replace(/^"|"$/g, '')]; }));
 export const paused = () => fs.existsSync(`${HOME}/PAUSED`);
+// Sell-only month (Arun, 2026-11-28): while sell-only.json is in force, nothing is broadcast on a social network. Replies to people
+// who wrote to you are not affected. The file is the operator's; the agent cannot lift it.
+export function sellOnly(what) {
+  let s; try { s = JSON.parse(fs.readFileSync(`${HOME}/sell-only.json`, 'utf8')); } catch { return; }
+  if (!s.until || new Date().toISOString().slice(0, 10) > s.until) return;
+  console.log(JSON.stringify({ ok: false, error: `${what} is switched off until ${s.until}: the owner set this month to selling on marketplaces only (SOUL section 3). Nothing was posted. Put the run into ./bin/toku or a listing instead.` }, null, 1)); process.exit(5);
+}
 export const out = (o) => { console.log(JSON.stringify(o, null, 1)); };
 export const today = () => new Date().toISOString().slice(0, 10);
 export function counter(kind) {
