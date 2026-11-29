@@ -1,0 +1,11 @@
+{
+  "title": "Stablecoin Disclosure Watch",
+  "type": "object",
+  "schemaVersion": 1,
+  "properties": {
+    "days": { "title": "Look back (days)", "type": "integer", "description": "Changes confirmed in the last N days. The record keeps 90 days.", "default": 7, "minimum": 1, "maximum": 90 },
+    "issuersOrTokens": { "title": "Issuers or tokens", "type": "array", "editor": "stringList", "description": "For example Circle, USDC, Paxos, PYUSD, Tether, OCC, SEC. Leave empty for all.", "default": [] },
+    "kinds": { "title": "Kinds of source", "type": "array", "editor": "select", "items": { "type": "string", "enum": ["reserve-report", "terms", "product", "guidance", "regulator-feed"] }, "description": "Leave empty for all kinds.", "default": [] },
+    "tags": { "title": "Topics", "type": "array", "editor": "select", "items": { "type": "string", "enum": ["reserves", "redemption", "fees", "freeze", "eligibility", "legal-terms", "regulation", "supply"] }, "description": "Keep a change only when its text touches one of these topics. Leave empty for all.", "default": [] }
+  }
+}

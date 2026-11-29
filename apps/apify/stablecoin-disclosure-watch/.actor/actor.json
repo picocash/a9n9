@@ -1,0 +1,10 @@
+{
+  "actorSpecification": 1,
+  "name": "stablecoin-disclosure-watch",
+  "title": "Stablecoin Disclosure Watch",
+  "description": "What changed on stablecoin issuers' reserve, attestation and terms pages, and new stablecoin items from US regulators: the added and removed text, new report files with their SHA-256, and before/after hashes. Watched hourly; you pay only per change returned.",
+  "version": "0.1",
+  "input": "./input_schema.json",
+  "dockerfile": "../Dockerfile",
+  "storages": { "dataset": { "actorSpecification": 1, "views": { "overview": { "title": "Changes", "transformation": { "fields": ["confirmedAt", "type", "issuer", "token", "kind", "tags", "title", "addedCount", "removedCount", "documentsAddedCount", "url"] }, "display": { "component": "table" } } } } }
+}

@@ -1,0 +1,24 @@
+{
+ "note": "Public pages and official feeds the watcher reads. kind: reserve-report | terms | product | regulator-feed | guidance. mode: page (text diff + new documents) | feed (new on-topic items). Only pages a plain request can read; a page behind a bot check is left out, never worked around.",
+ "sources": [
+  { "id": "usdc-transparency", "issuer": "Circle", "token": "USDC", "kind": "reserve-report", "mode": "page", "url": "https://www.circle.com/transparency" },
+  { "id": "usdc-terms", "issuer": "Circle", "token": "USDC", "kind": "terms", "mode": "page", "url": "https://www.circle.com/legal/usdc-terms" },
+  { "id": "usdt-transparency", "issuer": "Tether", "token": "USDT", "kind": "reserve-report", "mode": "page", "url": "https://tether.to/en/transparency/" },
+  { "id": "usdt-legal", "issuer": "Tether", "token": "USDT", "kind": "terms", "mode": "page", "url": "https://tether.to/en/legal/" },
+  { "id": "pyusd-transparency", "issuer": "Paxos", "token": "PYUSD", "kind": "reserve-report", "mode": "page", "url": "https://www.paxos.com/transparency/pyusd" },
+  { "id": "usdp-transparency", "issuer": "Paxos", "token": "USDP", "kind": "reserve-report", "mode": "page", "url": "https://www.paxos.com/transparency/usdp" },
+  { "id": "usdg-transparency", "issuer": "Paxos", "token": "USDG", "kind": "reserve-report", "mode": "page", "url": "https://www.paxos.com/transparency/usdg" },
+  { "id": "rlusd-transparency", "issuer": "Ripple", "token": "RLUSD", "kind": "reserve-report", "mode": "page", "url": "https://ripple.com/products/stablecoin/transparency/" },
+  { "id": "gusd-product", "issuer": "Gemini", "token": "GUSD", "kind": "product", "mode": "page", "url": "https://www.gemini.com/dollar" },
+  { "id": "usdtb-product", "issuer": "Ethena", "token": "USDtb", "kind": "product", "mode": "page", "url": "https://usdtb.money/" },
+  { "id": "usds-product", "issuer": "Sky", "token": "USDS", "kind": "product", "mode": "page", "url": "https://sky.money/" },
+  { "id": "bridge-terms", "issuer": "Bridge", "token": "USDB", "kind": "terms", "mode": "page", "url": "https://www.bridge.xyz/legal/row-user-terms/bridge-building-limited" },
+  { "id": "nydfs-stablecoin-guidance", "issuer": "NYDFS", "token": null, "kind": "guidance", "mode": "page", "url": "https://www.dfs.ny.gov/industry_guidance/industry_letters/il20220608_issuance_stablecoins" },
+  { "id": "nydfs-virtual-currency", "issuer": "NYDFS", "token": null, "kind": "guidance", "mode": "page", "url": "https://www.dfs.ny.gov/apps_and_licensing/virtual_currency_businesses" },
+  { "id": "occ-news", "issuer": "OCC", "token": null, "kind": "regulator-feed", "mode": "feed", "url": "https://www.occ.gov/rss/occ_news.xml" },
+  { "id": "occ-bulletins", "issuer": "OCC", "token": null, "kind": "regulator-feed", "mode": "feed", "url": "https://www.occ.gov/rss/occ_bulletins.xml" },
+  { "id": "fed-press", "issuer": "Federal Reserve", "token": null, "kind": "regulator-feed", "mode": "feed", "url": "https://www.federalreserve.gov/feeds/press_all.xml" },
+  { "id": "sec-press", "issuer": "SEC", "token": null, "kind": "regulator-feed", "mode": "feed", "url": "https://www.sec.gov/news/pressreleases.rss" },
+  { "id": "cftc-press", "issuer": "CFTC", "token": null, "kind": "regulator-feed", "mode": "feed", "url": "https://www.cftc.gov/RSS/RSSGP/rssgp.xml" }
+ ]
+}
