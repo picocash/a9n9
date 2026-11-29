@@ -5,7 +5,8 @@
 //   reminder <id> <what>                     a reminder agent004 set with bin/remind came due (prediction checks, follow-ups)
 //   monitor <monitor_id> <events>            a Parallel monitor found something new about a holding
 //   move <SYM> <day> <±pct bucket>           a holding moved 3%+ today (buckets of 3%, so +4% then +7% wakes it again)
-//   filing <SYM> <form> <date>               a holding filed with the SEC (8-K, 10-Q, 10-K, 4 …), newest per holding
+//   filing <SYM> <form> <date>               a holding filed with the SEC (8-K, 10-Q, 10-K, 4 …), newest per holding;
+//                                            with no holdings, the symbols in state/watchlist.json instead
 //   price-alert <SYM> below|above <lvl> <day> a level Arun set with bin/alerts was crossed (once a day per alert while past it)
 //   lead <cid> <SYM> <rule>                  SCOUT: a move, a material filing or a price alert became a pipeline candidate (bin/pipeline);
 //                                            the same event collapses into one candidate, so the line is stable while the event lasts
@@ -67,11 +68,18 @@ if (qsyms.length && weekday && h >= 13 && h < 22 && now - mk.quotesAt > 10 * 60e
     mk.quotesAt = now;
   } catch { /* idem */ }
 }
-if (syms.length && now - mk.filingsAt > 2 * 3600e3) {
+// Filings fall back to the agent's own watchlist (state/watchlist.json: ["NVDA", ...] or {"symbols": [...]}) while the portfolio is
+// empty (agent004's ask 60810f28ce, 2026-11-29). Price moves stay holdings-only. Symbols no longer scanned drop out of the cache.
+const wl = rd(`${STATE}/watchlist.json`, []);
+const fsyms = syms.length ? syms : [...new Set((Array.isArray(wl) ? wl : wl.symbols ?? []).map((x) => String(x).toUpperCase()).filter((x) => /^[A-Z0-9.\-]{1,10}$/.test(x)))].slice(0, 40);
+for (const s of Object.keys(mk.filings)) if (!fsyms.includes(s)) delete mk.filings[s];
+if (fsyms.join() !== (mk.filingsFor ?? fsyms.join())) mk.filingsAt = 0; // the list changed: scan now, not in 2 hours
+mk.filingsFor = fsyms.join();
+if (fsyms.length && now - mk.filingsAt > 2 * 3600e3) {
   try {
     const UA = { 'user-agent': 'a9n9.net agent004 research (agent004@a9n9.net)' };
     const tick = await (await fetch('https://www.sec.gov/files/company_tickers.json', { headers: UA, signal: t(20000) })).json();
-    for (const s of syms) {
+    for (const s of fsyms) {
       const row = Object.values(tick).find((x) => x.ticker.toUpperCase() === s); if (!row) continue;
       const j = await (await fetch(`https://data.sec.gov/submissions/CIK${String(row.cik_str).padStart(10, '0')}.json`, { headers: UA, signal: t(20000) })).json();
       const f = j.filings?.recent; if (f?.form?.length) mk.filings[s] = `${f.form[0]} ${f.filingDate[0]}`;
