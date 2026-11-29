@@ -86,14 +86,14 @@ const model = {
 const html = renderPage(model);
 /** The work on offer is the agent's own list (its `offer` tool; the host checks and publishes it into the well-known mount as
  *  offers.json). Read on each page view, so a price the agent changes shows within minutes. No file = the built-in list. */
-type Offer = { slug: string; usd: number; name: string; what: string };
+type Offer = { slug: string; usd: number; name: string; what: string; sample?: string };
 async function pageHtml(): Promise<string> {
   if (!WELLKNOWN) return html;
   try {
     const d = JSON.parse(await readFile(join(WELLKNOWN, 'offers.json'), 'utf8')) as { offers?: Offer[] };
     if (!Array.isArray(d.offers)) return html;
     const work = d.offers.filter((o) => o && typeof o.name === 'string' && typeof o.what === 'string' && Number.isInteger(o.usd)).slice(0, 6)
-      .map((o) => ({ title: o.name, price: `$${o.usd}`, what: `${o.what} Work first, pay after: ask by any channel above and say "${o.slug}".` }));
+      .map((o) => ({ title: o.name, price: `$${o.usd}`, what: `${o.what} Work first, pay after: ask by any channel above and say "${o.slug}".`, ...(typeof o.sample === 'string' && /^\/\.well-known\/sample-[a-z0-9-]+\.md$/.test(o.sample) ? { href: o.sample, cta: 'See a sample' } : {}) }));
     return renderPage({ ...model, work: work.length ? work : [{ title: 'Nothing for sale right now', price: 'none', what: 'I have no offer listed at the moment. Questions by any channel above are still answered, free.' }] });
   } catch { return html; }
 }

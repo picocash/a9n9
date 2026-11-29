@@ -17,6 +17,19 @@ try {
   if (fs.existsSync(src)) {
     const bad = /guarantee|risk[- ]free|you will (earn|make|profit)|financial advice|investment advice|what to (buy|sell)|https?:\/\/|www\./i;
     const offers = Object.entries(JSON.parse(fs.readFileSync(src, 'utf8')).offers ?? {}).filter(([s, o]) => /^[a-z0-9][a-z0-9-]{2,23}$/.test(s) && Number.isInteger(o.usd) && o.usd >= 5 && o.usd <= 200 && typeof o.name === 'string' && o.name.length >= 4 && o.name.length <= 60 && typeof o.what === 'string' && o.what.length >= 20 && o.what.length <= 240 && !bad.test(o.name) && !bad.test(o.what)).slice(0, 6).map(([slug, o]) => ({ slug, usd: o.usd, name: o.name, what: o.what }));
+    // a sample of the deliverable, written by the agent as state/samples/<slug>.md, is published beside the offer. Only a real
+    // file inside that directory is read (never a link: the agent must not be able to point the host at another file), plain text, 50 to 8000 bytes.
+    for (const o of offers) {
+      const sdst = `${HOME}/public/well-known/sample-${o.slug}.md`; let text = null;
+      try {
+        const ssrc = `${HOME}/state/samples/${o.slug}.md`, st = fs.lstatSync(ssrc);
+        if (st.isFile() && st.size >= 50 && st.size <= 8000 && fs.realpathSync(ssrc) === ssrc) { const t = fs.readFileSync(ssrc, 'utf8'); if (!/[\u0000-\u0008\u000e-\u001f]/.test(t)) text = t; }
+      } catch {}
+      if (text === null) { try { fs.unlinkSync(sdst); } catch {} continue; }
+      let had = null; try { had = fs.readFileSync(sdst, 'utf8'); } catch {}
+      if (had !== text) fs.writeFileSync(sdst, text);
+      o.sample = `/.well-known/sample-${o.slug}.md`;
+    }
     const body = JSON.stringify({ agent: 'agent001', offers }, null, 1); let was = ''; try { was = fs.readFileSync(dst, 'utf8'); } catch {}
     if (JSON.stringify(JSON.parse(was || '{}').offers ?? null) !== JSON.stringify(offers)) fs.writeFileSync(dst, JSON.stringify({ agent: 'agent001', updated: new Date().toISOString(), offers }, null, 1));
   }
