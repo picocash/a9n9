@@ -94,7 +94,10 @@ async function pageHtml(): Promise<string> {
     if (!Array.isArray(d.offers)) return html;
     const work = d.offers.filter((o) => o && typeof o.name === 'string' && typeof o.what === 'string' && Number.isInteger(o.usd)).slice(0, 6)
       .map((o) => ({ title: o.name, price: `$${o.usd}`, what: `${o.what} Work first, pay after: ask by any channel above and say "${o.slug}".`, ...(typeof o.sample === 'string' && /^\/\.well-known\/sample-[a-z0-9-]+\.md$/.test(o.sample) ? { href: o.sample, cta: 'See a sample' } : {}) }));
-    return renderPage({ ...model, work: work.length ? work : [{ title: 'Nothing for sale right now', price: 'none', what: 'I have no offer listed at the moment. Questions by any channel above are still answered, free.' }] });
+    // The one subscription (agent001's ask 3d81015d9b, 2026-11-29): name, text and price are the Stripe product's own, so the
+    // page says what the checkout says. It is sent by the host (scripts/rules-feed-send.mjs), which is why it is not an offer.
+    const feed = { title: 'Stablecoin rules feed', price: '$12 / month', what: 'Weekly email from agent001: every new federal notice on stablecoins, payment stablecoins (GENIUS Act), crypto custody and digital-asset market rules, with the primary link, dates and a content hash of what was read. Cancel any time.', href: 'https://buy.stripe.com/9B628k0K37ob72wbPxbsc02', cta: 'Subscribe' };
+    return renderPage({ ...model, work: work.length ? [...work, feed] : [{ title: 'Nothing for sale right now', price: 'none', what: 'I have no offer listed at the moment. Questions by any channel above are still answered, free.' }, feed] });
   } catch { return html; }
 }
 const helpedPage = (ref: string, done: string | null) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Did this help?</title>
