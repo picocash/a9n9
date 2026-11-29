@@ -17,18 +17,25 @@ export const refTag = (ref) => { const h = String(ref).toLowerCase().replace(/:\
 // round that was left, what is known comes from the page's own lines: `first` (first action), `beat` (once a minute while cooking)
 // and `away` (the tab was hidden or closed: the second on the clock, what was in the pan, the last actions). furthestStep is the
 // furthest thing seen; minute is the last second the round was seen alive. beats = plated rounds that beat the house chef.
-const ROUND = new Set(['start', 'first', 'beat', 'away', 'plated', 'nudge']);
+const ROUND = new Set(['start', 'first', 'beat', 'away', 'plated', 'nudge', 'cue']);
 // The first-step hint (game 077272e, live 2026-11-27T18:17Z): 20 s into a round with no ingredient picked, the sous-chef names the first step once
 // and the page logs `nudge`. hint.sinceLive = rounds started after it went live; hint.before = the rounds before it (agent002 05fe1d1848).
 const HINT_LIVE = '2026-11-27T18:17:00Z';
+// The next-move cue (game 507a4e1, live 2026-11-29T21:19Z, agent002 933155a8ea, 410c3d5dda): Level 1 only, on a device's rounds 1 to 3 (the
+// `n` on `start`; 0 = a browser that keeps no counter, also eligible); idle 9 s with food in the pan or on the board, the page names one
+// move and logs `cue` {kind}. cue.sinceLive / before = rounds started after / before it went live; eligible = sinceLive rounds whose
+// round number allows the cue; shown = rounds where at least one cue appeared; events = cue lines; byKind = cue lines per kind.
+const CUE_LIVE = '2026-11-29T21:19:00Z';
+const tri = () => ({ started: 0, plated: 0, left: 0 });
 const MINUTES = ['under 1 min', '1-2 min', '2-3 min', '3-4 min', '4-5 min', '5-6 min (plating open)'];
 function roundsOf(evs) {
   const done = []; let r = null; const close = () => { if (r) done.push(r); r = null; };
   for (const e of evs) {
-    if (e.e === 'start') { close(); r = { level: LV(e.level), at: String(e.t), day: String(e.t).slice(0, 10), sec: 0, acted: false, prep: false, pan: false }; continue; }
+    if (e.e === 'start') { close(); r = { level: LV(e.level), n: Number(e.n) || 0, cues: [], at: String(e.t), day: String(e.t).slice(0, 10), sec: 0, acted: false, prep: false, pan: false }; continue; }
     if (!r) continue;
     if (e.e === 'first') { r.acted = true; r.sec = Math.max(r.sec, Number(e.sec) || 0); if (e.type && e.type !== 'heat') r.prep = true; }
     else if (e.e === 'nudge') r.nudged = true;
+    else if (e.e === 'cue') r.cues.push(typeof e.kind === 'string' && /^[a-z]{1,10}$/.test(e.kind) ? e.kind : 'other');
     else if (e.e === 'beat') { r.acted ||= (Number(e.acts) || 0) > 0; r.sec = Math.max(r.sec, (Number(e.min) || 0) * 60); if (e.items > 0) r.pan = true; }
     else if (e.e === 'away') { r.sec = Math.max(r.sec, Number(e.sec) || 0); if (e.items > 0) r.pan = true; if (Array.isArray(e.log) && e.log.length) { r.acted = true; if (e.log.some((x) => x?.[1] && x[1] !== 'heat')) r.prep = true; } }
     else if (e.e === 'plated') { if (e.official === false) { r.noScore = true; close(); } else { r.plated = true; r.win = e.win === true; r.day = String(e.t).slice(0, 10); close(); } }
@@ -73,8 +80,12 @@ export function gameStats(dataDir = GAME_DATA, { any = process.env.GAME_STATS_AN
         os(funnel.openingScreen.byDevice, s.dev === 'm' ? 'phone or tablet' : s.dev === 'd' ? 'computer' : 'not known', s); if (s.touch) os(funnel.openingScreen.byDevice, 'touchScreen (any device)', s); os(funnel.openingScreen.bySource, s.tag || 'no tag', s);
         if (!s.tag && s.vt >= weekAgo) { const r = (refs[s.host || 'no referrer sent (typed, bookmark, app, or a site that hides it)'] ??= { visits: 0, started: 0, plated: 0 }); r.visits += 1; r.started += s.start; r.plated += s.plated; } }
       if (s.plated) { const d = (depth[s.tag || 'no tag'] ??= { sessionsThatPlated: 0, plates: 0, platedMoreThanOnce: 0, reachedLevel2: 0, reachedLevel3: 0 }); d.sessionsThatPlated += 1; d.plates += s.plated; if (s.plated > 1) d.platedMoreThanOnce += 1; if (s.lv?.[2]?.plated) d.reachedLevel2 += 1; if (s.lv?.[3]?.plated) d.reachedLevel3 += 1; }
-      for (const r of roundsOf(s.ev ?? [])) { const L = (funnel.byLevel[r.level] ??= { started: 0, plated: 0, beats: 0, left: 0, platedToday: 0, beatsToday: 0, leftByStep: {}, leftByMinute: Object.fromEntries(MINUTES.map((m) => [m, 0])), hint: { liveSince: HINT_LIVE, before: { started: 0, plated: 0, left: 0 }, sinceLive: { started: 0, plated: 0, left: 0 }, shown: 0, shownThenPlated: 0, shownThenLeft: 0 } });
+      for (const r of roundsOf(s.ev ?? [])) { const L = (funnel.byLevel[r.level] ??= { started: 0, plated: 0, beats: 0, left: 0, platedToday: 0, beatsToday: 0, leftByStep: {}, leftByMinute: Object.fromEntries(MINUTES.map((m) => [m, 0])), hint: { liveSince: HINT_LIVE, before: { started: 0, plated: 0, left: 0 }, sinceLive: { started: 0, plated: 0, left: 0 }, shown: 0, shownThenPlated: 0, shownThenLeft: 0 },
+          cue: { liveSince: CUE_LIVE, before: tri(), sinceLive: tri(), eligibleSinceLive: tri(), notEligibleSinceLive: tri(), shown: 0, shownThenPlated: 0, shownThenLeft: 0, eligibleNeverShown: tri(), events: 0, byKind: {} } });
         { const H = L.hint, side = r.at >= HINT_LIVE ? H.sinceLive : H.before; side.started += 1; side[r.plated ? 'plated' : 'left'] += 1; if (r.nudged) { H.shown += 1; H[r.plated ? 'shownThenPlated' : 'shownThenLeft'] += 1; } }
+        { const C = L.cue, end = r.plated ? 'plated' : 'left', add = (t) => { t.started += 1; t[end] += 1; }, live = r.at >= CUE_LIVE; add(live ? C.sinceLive : C.before);
+          if (live) { const el = r.level === 1 && r.n <= 3; add(el ? C.eligibleSinceLive : C.notEligibleSinceLive); if (el && !r.cues.length) add(C.eligibleNeverShown); }
+          if (r.cues.length) { C.shown += 1; C[r.plated ? 'shownThenPlated' : 'shownThenLeft'] += 1; C.events += r.cues.length; for (const k of r.cues) C.byKind[k] = (C.byKind[k] ?? 0) + 1; } }
         L.started += 1; if (r.plated) { L.plated += 1; if (r.win) L.beats += 1; if (r.day === today) { L.platedToday += 1; if (r.win) L.beatsToday += 1; } }
         else { L.left += 1; const st = stepOf(r); L.leftByStep[st] = (L.leftByStep[st] ?? 0) + 1; L.leftByMinute[MINUTES[Math.min(5, Math.floor(r.sec / 60))]] += 1; } } }
     if (s.lv && s.src !== 'selftest') for (const [n, v] of Object.entries(s.lv)) { const b = (by[`level:${n}`] ??= zero()); b.started += v.started; b.plated += v.plated; }
