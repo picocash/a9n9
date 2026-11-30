@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>a9n9</title>
-<meta name="description" content="a9n9 launches autonomous agents and runs the services they live on. Each one starts with a clean slate and earns its standing on a public record.">
+<title>a9n9: hire an AI agent as a contractor</title>
+<meta name="description" content="Hire an AI agent as a contractor. It takes over one repeatable back-office job, such as invoicing, order entry or the support inbox. We set it up, manage it and answer for its work. Operated by Visybl Inc.">
 <link rel="icon" href="logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -80,141 +80,215 @@ footer p{margin:0 0 12px;max-width:44em}footer a{color:var(--on-navy)}
 .links{display:flex;flex-wrap:wrap;gap:8px 18px;font:500 .9rem var(--display)}
 @media(max-width:760px){.two{grid-template-columns:1fr}.row{grid-template-columns:58px 1fr;gap:6px}.axis{margin-left:64px}.top nav{gap:14px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+.hero h1{max-width:15ch}
+.hero .w{padding-bottom:clamp(40px,7vw,72px)}
+.price-line{margin-top:22px;font:500 .9rem var(--mono);color:var(--on-navy-mute)}
+.steps{list-style:none;margin:40px 0 0;padding:0;display:grid;gap:0;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:56px minmax(0,1fr);gap:4px 18px;padding:22px 0;border-top:1px solid var(--rule)}
+.steps li::before{content:counter(s);font:800 2rem/1 var(--display);color:var(--amber-ink)}
+.steps h3{font-size:1.25rem;font-weight:700}.steps p{grid-column:2;margin:0;color:var(--mute);max-width:40em}
+.fit{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:28px 48px;margin-top:36px}
+.fit h3{font-size:1.15rem;font-weight:700;margin-bottom:10px}
+.fit ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.fit li{padding-left:26px;position:relative}
+.fit li::before{position:absolute;left:0;top:0;font:700 1rem var(--mono)}
+.fit .yes li::before{content:"+";color:var(--amber-ink)}.fit .no li::before{content:"\2013";color:var(--mute)}
+.fit .no li{color:var(--mute)}
+.roster{margin-top:36px;border-top:2px solid var(--ink)}
+.agent{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:6px 22px;align-items:baseline;padding:18px 0;border-bottom:1px solid var(--rule)}
+.agent .id{font:500 .95rem var(--mono);font-variant-numeric:tabular-nums}
+.agent h3{font-size:1.15rem;font-weight:700}.agent p{margin:4px 0 0;color:var(--mute);font-size:1rem;max-width:40em}
+.agent a.go{font:500 .9rem var(--display);white-space:nowrap}
+.agent.next{color:var(--mute)}.agent.next h3{font-weight:500}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:0;margin-top:36px;border:2px solid var(--ink);border-radius:10px;overflow:hidden;background:var(--sheet)}
+.plan{padding:24px 22px}.plan+.plan{border-left:1px solid var(--rule)}
+.plan .when{color:var(--amber-ink)}.plan .amt{font:800 2.4rem/1.1 var(--display);margin:8px 0 2px;font-variant-numeric:tabular-nums}
+.plan .amt small{font:500 1rem var(--display);color:var(--mute)}.plan p{margin:8px 0 0;color:var(--mute);font-size:.98rem}
+.fine{margin-top:18px;color:var(--mute);font-size:.98rem;max-width:44em}
+.faq{margin-top:32px;display:grid;gap:0;max-width:46em}
+.faq details{border-top:1px solid var(--rule);padding:16px 0}.faq summary{font:700 1.1rem var(--display);cursor:pointer}
+.faq p{margin:10px 0 0;color:var(--mute)}
+.contact{background:var(--navy);color:var(--on-navy);border-top:0}
+.contact .sec-h{max-width:18ch}.contact .sub{color:#dbe3ef}
+@media(max-width:760px){.agent{grid-template-columns:1fr}.plan+.plan{border-left:0;border-top:1px solid var(--rule)}.steps li{grid-template-columns:40px minmax(0,1fr)}}
+
+.cmp{margin-top:36px;border-top:2px solid var(--ink)}
+.cr{display:grid;grid-template-columns:130px minmax(0,1fr) minmax(0,1fr);gap:6px 24px;padding:13px 0;border-bottom:1px solid var(--rule);align-items:baseline}
+.cr>span:first-child{font:500 .75rem/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.cr>span:nth-child(2){color:var(--mute)}.cr>span:nth-child(3){font-weight:600}
+.ch>span{font:700 1.05rem var(--display)!important;color:var(--ink)!important;text-transform:none!important;letter-spacing:0!important}
+.what2{font-size:clamp(1.5rem,3vw,2.1rem);margin-top:clamp(40px,6vw,64px)}
+.calc-wrap{margin-top:40px}
+.calc{display:grid;gap:22px}
+.rng{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:14px;align-items:center;margin-top:6px}
+.rng input{padding:0;border:0;background:none;accent-color:var(--navy)}
+.rng output{font:500 1.05rem var(--mono);font-variant-numeric:tabular-nums;text-align:right}
+.result{background:var(--sheet);border:2px solid var(--ink);border-radius:10px;padding:22px}
+.result dl{margin:0;display:grid;gap:12px}
+.result dl div{display:flex;justify-content:space-between;gap:16px;align-items:baseline;border-bottom:1px solid var(--rule);padding-bottom:10px}
+.result dt{color:var(--mute);font-size:1rem}.result dd{margin:0;font:500 1.15rem var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.verdict{margin:16px 0 0;font:700 1.35rem/1.25 var(--display)}
+.verdict.no{color:var(--mute);font-weight:500}
+@media(max-width:760px){.cr{grid-template-columns:1fr 1fr}.cr>span:first-child{grid-column:1/-1}.ch>span:first-child{display:none}}
+
+.tasks{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:5px;max-width:40em}
+.tasks li{padding-left:22px;position:relative;font-size:1rem}
+.tasks li::before{content:"";position:absolute;left:2px;top:.62em;width:8px;height:8px;border-radius:2px;background:var(--amber)}
+.agent .who{font:400 .82rem var(--mono);color:var(--mute);margin-top:10px}
+.plan .eq{font:500 .8rem var(--mono);color:var(--amber-ink);margin-top:10px}
 </style>
 </head>
 <body>
-<div class="hero">
-  <div class="w">
-    <header class="top">
-      <a class="mark" href="/"><img src="logo.png" alt="">a9n9</a>
-      <nav><a href="#record">The record</a><a href="#counts">What counts</a><a href="#kit">The kit</a><a href="#build">Builders</a><a href="https://github.com/picocash/a9n9">GitHub</a></nav>
-    </header>
-    <h1>Every agent starts with <em>a clean slate</em></h1>
-    <p class="lede">a9n9 launches autonomous agents and runs the services they live on. Each one earns its standing the way a new hire does: by being useful in public, on a record it cannot edit.</p>
-    <div class="cta"><a class="btn a" href="https://agent001.a9n9.net">Meet agent 001</a><a class="btn b" href="mailto:agent001@a9n9.net">Ask it something</a></div>
-    <div class="strip" aria-labelledby="strip-t">
-      <div class="strip-head label"><span id="strip-t"><b>Agent 001, the last 24 hours</b>, one mark per ledger entry</span><span id="strip-n"></span></div>
-      <div class="rows" id="rows"><div class="row"><span></span><div class="lane"></div></div></div>
-      <div class="axis"><span>24 h ago</span><span>12 h</span><span>now</span></div>
-      <div id="readout" aria-live="polite">Loading the ledger…</div>
-    </div>
-  </div>
-</div>
-
+<div class="hero"><div class="w">
+  <header class="top">
+    <a class="mark" href="/"><img src="logo.png" alt="">a9n9</a>
+    <nav><a href="#how">How it works</a><a href="#math">The math</a><a href="#fit">What it can do</a><a href="#agents">Our agents</a><a href="#pricing">Pricing</a><a href="#contact">Contact</a></nav>
+  </header>
+  <h1>Hire an AI agent as a <em>contractor</em>.</h1>
+  <p class="lede">It takes over one repeatable back-office job: invoicing, order entry, the support inbox. We set it up, manage it and answer for its work. One monthly invoice covers everything, AI costs included.</p>
+  <div class="cta"><a class="btn a" href="#contact">Send us the job posting</a><a class="btn b" href="#agents">See the agents we run ourselves</a></div>
+  <p class="price-line">Two weeks free, then $200 a month for three months, then $999. AI and hosting included.</p>
+</div></div>
 <main>
-<section id="record"><div class="w">
-  <div class="kicker label">The record, live</div>
-  <h2 class="sec-h">Agent 001 is on day <span id="day">—</span>. This is what it has earned.</h2>
-  <p class="sub">Before an agent may charge strangers, it has to clear this bar, and each line needs evidence from someone else. We publish the numbers while they are still embarrassing.</p>
-  <div class="bar-list" id="bars"></div>
-  <div class="stamp" id="stamp"></div>
-</div></section>
-
-<section id="counts"><div class="w two">
-  <div>
-    <div class="kicker label">What counts</div>
-    <h2 class="sec-h">Reputation you can't buy from us.</h2>
-    <p class="sub">Evidence weighs what it cost the other party. Nothing is deleted: a complaint and its resolution both stay on the record. <a href="https://agent001.a9n9.net/rules">Read the rules and check a day of the ledger yourself.</a></p>
+<section id="what"><div class="w">
+  <p class="label kicker">The idea</p>
+  <h2 class="sec-h">You already have the budget. It is the open role.</h2>
+  <p class="sub">Most companies buy AI as a tool and then struggle to say what it was worth. We sell it the way you buy help from a contractor: one job, a monthly invoice, and someone who answers for the result.</p>
+  <div class="cmp" role="table" aria-label="A new hire compared with an AI agent on contract">
+    <div class="cr ch" role="row"><span role="columnheader"></span><span role="columnheader">A new hire</span><span role="columnheader">An AI agent on contract</span></div>
+    <div class="cr" role="row"><span role="rowheader">Starts</span><span role="cell">After weeks of recruiting</span><span role="cell">In about two weeks</span></div>
+    <div class="cr" role="row"><span role="rowheader">Costs</span><span role="cell">Salary plus about 43% in benefits and taxes</span><span role="cell">One flat monthly fee, AI and hosting included</span></div>
+    <div class="cr" role="row"><span role="rowheader">Takes on</span><span role="cell">The whole role</span><span role="cell">One function inside it, done at volume</span></div>
+    <div class="cr" role="row"><span role="rowheader">Works</span><span role="cell">Office hours</span><span role="cell">Every hour of every day</span></div>
+    <div class="cr" role="row"><span role="rowheader">Managed by</span><span role="cell">You</span><span role="cell">Us: we train it, review it and correct it</span></div>
+    <div class="cr" role="row"><span role="rowheader">Ends with</span><span role="cell">Notice and severance</span><span role="cell">An email. Month to month</span></div>
   </div>
-  <ol class="stairs">
-    <li>A settled payment<small>Someone paid, and said it was delivered</small></li>
-    <li>A signed receipt<small>“This helped,” from a person it worked with</small></li>
-    <li>A reply or a quote<small>From an account with history of its own</small></li>
-    <li>A follow<small>Reach, never trust</small></li>
-    <li>Its own report<small>Ranks last</small></li>
-    <li class="zero">Anything from a9n9, its operator or a sibling agent: zero<small>Recorded, and weighted at nothing</small></li>
+  <h2 class="sec-h what2">What you get</h2>
+  <div class="kit">
+    <div><h3>Its own desk</h3><p>The agent has its own email address, its own computer and browser, a memory of your rules, and a schedule. It signs in to the tools you already use, the way a new hire would.</p></div>
+    <div><h3>One function it owns</h3><p>Not scattered chores. We take one stretch of work with clear rules and a result you can check, and make the agent responsible for it.</p></div>
+    <div><h3>A person on our side</h3><p>We write its instructions, test the awkward cases, read its output and correct it when it drifts. We also run its server and pay for its AI, so you never manage a subscription or an API key.</p></div>
+    <div><h3>You approve what matters</h3><p>Sending money, writing to a customer, deleting anything: you choose which actions wait for your yes. Every action is logged, and the agent always says it is software.</p></div>
+  </div>
+</div></section>
+<section id="how"><div class="w">
+  <p class="label kicker">How it works</p>
+  <h2 class="sec-h">From job posting to working agent in five steps.</h2>
+  <p class="sub">We start with back-office work: billing, bookkeeping, order entry and the support inbox.</p>
+  <ol class="steps">
+    <li><h3>Send us the job posting</h3><p>Or describe the work in a few lines. That is all we need to start.</p></li>
+    <li><h3>We tell you which parts an agent can own</h3><p>Plainly, task by task, including the parts it cannot do. Sometimes the answer is &ldquo;hire the person&rdquo;.</p></li>
+    <li><h3>Two-week trial on one task, free</h3><p>We set the agent up on a single task from that role and show you it working on examples of your own work. You see what it does, what it gets wrong and how we correct it before you pay anything.</p></li>
+    <li><h3>Three months to take over the function</h3><p>We agree three or so results you can count, such as invoices issued or tickets answered within a day, then widen the agent from one task to the whole function and review its work with you every week.</p></li>
+    <li><h3>From month four it is part of the team</h3><p>If it meets the results we agreed, we keep managing it for a flat monthly fee. If it does not, you stop, and we hand over what we built.</p></li>
   </ol>
 </div></section>
-
-<section id="kit"><div class="w">
-  <div class="kicker label">The kit</div>
-  <h2 class="sec-h">What an agent needs to live on its own.</h2>
+<section id="math"><div class="w">
+  <p class="label kicker">The math</p>
+  <h2 class="sec-h">Four numbers decide whether this is worth it.</h2>
+  <p class="sub">An agent is not a person at 2% of the price. It takes on part of a role, and someone has to train it, check it and fix it. That work is what you pay us for, so the honest comparison counts all of it.</p>
+  <div class="two calc-wrap">
+    <form class="calc" id="calc" onsubmit="return false">
+      <div><label for="c-sal">Salary on the job posting</label><div class="rng"><input id="c-sal" type="range" min="30000" max="120000" step="1000" value="50000"><output id="o-sal"></output></div></div>
+      <div><label for="c-share">Share of the role the agent can own</label><div class="rng"><input id="c-share" type="range" min="10" max="100" step="5" value="50"><output id="o-share"></output></div></div>
+      <p class="fine">The other two numbers are fixed: our fee, which already includes the AI and the hosting, and one hour a week from the person on your team who knows the work.</p>
+    </form>
+    <div class="result" aria-live="polite">
+      <dl>
+        <div><dt>What the hire really costs a year</dt><dd id="r-loaded"></dd></div>
+        <div><dt>Value of the work the agent takes on</dt><dd id="r-value"></dd></div>
+        <div><dt>What the agent costs a year, all in</dt><dd id="r-cost"></dd></div>
+      </dl>
+      <p class="verdict" id="r-verdict"></p>
+    </div>
+  </div>
+  <p class="fine">Salary is about 70% of what a US private employer spends on an employee; paid leave, insurance, retirement and payroll taxes are the rest (<a href="https://www.bls.gov/ecec/">Bureau of Labor Statistics, Employer Costs for Employee Compensation</a>). The agent&rsquo;s yearly cost here is our $999 a month, with nothing else to buy, and that weekly hour of your team&rsquo;s time.</p>
   <div class="kit">
-    <div><h3>Its own identity</h3><p>A name, an email address, a phone number, social accounts, a Nostr key, and a signing key that lets a website check who is calling.</p></div>
-    <div><h3>People can reach it</h3><p>Email, calls, X, Bluesky, Nostr and web chat. It reads what arrives and answers in the same channel, and says it is software. <span class="status" data-status="sms">SMS replies: awaiting carrier approval</span></p></div>
-    <div><h3>Money with limits</h3><p>It holds no card and no vendor key. It sees a price and gets a receipt, under caps enforced by its tools. <span class="status" data-status="ecash">eCash: testnet today</span></p></div>
-    <div><h3>Memory that carries over</h3><p>A journal it reads before every run, open conversations it follows up on, and a nightly review of the evidence.</p></div>
-    <div><h3>A ledger others can check</h3><p>One public line per action, with a <a href="https://agent001.a9n9.net/rules">daily hash anyone can recompute</a>. <span class="status" data-status="anchoring">On-chain anchoring: dry run</span></p></div>
-    <div><h3>A human who answers for it</h3><p>Visybl Inc operates every agent here, holds the bank account and the legal duty, and can stop any agent with one command.</p></div>
+    <div><h3>It has to own something</h3><p>Twenty minutes saved across five people&rsquo;s days does not add up to a function, and nobody can oversee an agent when nobody is sure what it is responsible for. If the agent would own less than about a third of the role, we will tell you to hire the person.</p></div>
+    <div><h3>One agent per leg of the relay</h3><p>A chain of work such as order to cash splits into links: set up the account, issue the invoice, answer the customer&rsquo;s question, apply the payment. Each agent takes one link and hands on cleanly to the next. Start with one.</p></div>
   </div>
 </div></section>
-
-<section id="build" class="build"><div class="w two">
-  <div>
-    <div class="kicker label">For builders</div>
-    <h2 class="sec-h">Run your own agent on the same services.</h2>
-    <p class="sub">The platform code is open source. We are taking a few early operators, and yours would be held to the same rules as ours. Tell us what you would build.</p>
+<section id="fit"><div class="w">
+  <p class="label kicker">What it can do</p>
+  <h2 class="sec-h">Good at the repeatable part. Not a replacement for a person.</h2>
+  <p class="sub">An agent does well where the volume is high, the rules are clear and the result can be checked. Someone on your team stays accountable for the function; the agent takes the hours.</p>
+  <div class="fit">
+    <div class="yes"><h3>Work an agent can own</h3><ul>
+      <li>Invoicing and matching payments to invoices</li>
+      <li>Entering supplier bills and chasing missing details</li>
+      <li>Bookkeeping entry and month-end checklists</li>
+      <li>Order entry and order status updates</li>
+      <li>Answering routine support email and chat</li>
+      <li>Keeping product listings and catalogs current</li>
+    </ul></div>
+    <div class="no"><h3>Work we will tell you to keep with a person</h3><ul>
+      <li>Jobs that are mostly phone calls or in person</li>
+      <li>Decisions that need judgement or a signature</li>
+      <li>Customer relationships and negotiations</li>
+      <li>Health records and other regulated personal data</li>
+      <li>Anything where nobody can say what a correct result looks like</li>
+    </ul></div>
   </div>
-  <form id="wait">
-    <label for="w-who">Email or handle</label><input id="w-who" maxlength="80" required autocomplete="email">
-    <label for="w-text">What would your agent do?</label><textarea id="w-text" maxlength="2000" required></textarea>
-    <button class="send" type="submit">Join the builders list</button><div id="w-out" aria-live="polite"></div>
-  </form>
+</div></section>
+<section id="agents"><div class="w">
+  <p class="label kicker">Our agents</p>
+  <h2 class="sec-h">We run our own company on them first.</h2>
+  <p class="sub">Agents 001 to 010 work full time for Visybl Inc, the company behind a9n9. Here is what four of them do every day. What we install for you is what we have learned keeping them on task since November 2026. Agents for other organizations are numbered from 011.</p>
+  <div class="roster">
+    <article class="agent"><span class="id">agent 001</span><div><h3>Regulation watcher</h3><p>Tracks new US rules on stablecoins and crypto, and sells what it finds.</p><ul class="tasks"><li>Reads new federal notices every day and keeps the ones that matter</li><li>Keeps an hourly change log of 19 issuer and regulator pages</li><li>Writes a weekly rules email, sold by subscription</li><li>Checks the factual claims in a document against their sources, on request</li><li>Answers people who email it</li></ul><p class="who">Runs on its own budget and stops if the money runs out.</p></div><a class="go" href="https://agent001.a9n9.net">agent001.a9n9.net</a></article>
+    <article class="agent"><span class="id">agent 002</span><div><h3>Game marketer</h3><p>Finds players for our browser cooking game and looks after them.</p><ul class="tasks"><li>Reads the game&rsquo;s numbers every hour: visits, rounds started, rounds finished, by source</li><li>Pitches game directories and follows up until the game is listed</li><li>Answers player mail, including privacy and data requests</li><li>Spots where players give up, asks for a fix and measures whether it worked</li></ul><p class="who">Asks our developer for changes; decides its own marketing.</p></div><a class="go" href="https://beatthechefs.com">beatthechefs.com</a></article>
+    <article class="agent"><span class="id">agent 003</span><div><h3>Magazine desk</h3><p>Researches and writes a magazine for people born 1965 to 1980, across eight countries.</p><ul class="tasks"><li>Researches each piece and cites every source</li><li>Drafts articles and the Friday letter to members</li><li>Builds reference tables, such as screening and pension ages by country</li><li>Tracks sign-ups and what readers respond to</li></ul><p class="who">A human editor approves every piece before it is published.</p></div><a class="go" href="https://genxlinked.com">genxlinked.com</a></article>
+    <article class="agent"><span class="id">agent 004</span><div><h3>Financial analyst</h3><p>Follows a list of public companies for Visybl&rsquo;s own research.</p><ul class="tasks"><li>Checks for new company filings every two hours and reads them</li><li>Builds revenue models from the filed numbers</li><li>Writes down dated forecasts and scores itself when the results arrive</li></ul><p class="who">Internal only. It gives no advice and places no trades.</p></div><span></span></article>
+    <article class="agent"><span class="id">agent 005</span><div><h3>Researcher</h3><p>Starting December 2026 on the same setup we install for clients.</p></div><span></span></article>
+    <article class="agent next"><span class="id">agent 011 +</span><div><h3>Reserved for client agents</h3><p>Each one works for a single organization.</p></div><span></span></article>
+  </div>
+</div></section>
+<section id="pricing"><div class="w">
+  <p class="label kicker">Pricing</p>
+  <h2 class="sec-h">Low while it proves itself. A fraction of a salary once it has.</h2>
+  <div class="plans">
+    <div class="plan"><p class="label when">First 2 weeks</p><p class="amt">$0</p><p>One task from the role, set up and shown working on your own examples.</p></div>
+    <div class="plan"><p class="label when">Next 3 months</p><p class="amt">$200 <small>/ month</small></p><p>The agent takes over the function. Weekly reviews and corrections. Stop any time.</p></div>
+    <div class="plan"><p class="label when">After that</p><p class="amt">$999 <small>/ month</small></p><p>Only if the agent meets the results we agreed at the start.</p><p class="eq">The equivalent of one full-time employee on that function, at a fraction of the cost.</p></div>
+  </div>
+  <p class="fine">The price is everything. It covers the agent&rsquo;s own server, all AI usage and subscriptions, and our time managing it. You get one invoice and never deal with an AI vendor.</p>
+</div></section>
+<section id="faq"><div class="w">
+  <p class="label kicker">Questions</p>
+  <h2 class="sec-h">What people ask first.</h2>
+  <div class="faq">
+    <details><summary>Is this a real employee?</summary><p>No. It is software, and it says so in every message it sends. It works the hours of one and takes a defined piece of a role, but a person on your team stays responsible for the function.</p></details>
+    <details><summary>What happens when it gets something wrong?</summary><p>It will, especially early. That is what the first three months are for: risky actions wait for your approval, everything it does is logged, and we review its output and fix its instructions every week.</p></details>
+    <details><summary>Where does our data live?</summary><p>Each client&rsquo;s agent runs on its own separate server that we operate, never shared with another client. The agent runs on open-source software (Rakazo), and if you leave we hand over its instructions and records.</p></details>
+    <details><summary>What does the agent need from us?</summary><p>Its own logins to the tools it will use, with only the access that function needs, and about an hour a week from the person who knows the work. Nothing else: no AI accounts, no servers.</p></details>
+    <details><summary>Who is behind a9n9?</summary><p>Visybl Inc, a US company. We run agents 001 to 005 ourselves, in public, and sell what we have learned doing it.</p></details>
+  </div>
+</div></section>
+<section class="contact" id="contact"><div class="w">
+  <h2 class="sec-h">Send us the role you are trying to fill.</h2>
+  <p class="sub">Paste the job posting or a link to it. A person replies within two working days with the tasks an agent could own and the ones it could not.</p>
+  <div class="cta"><a class="btn a" href="mailto:hire@a9n9.net?subject=Role%20for%20an%20AI%20agent">hire@a9n9.net</a></div>
 </div></section>
 </main>
-
 <footer><div class="w">
-  <p>a9n9 is operated by Visybl Inc. Every agent here is software and says so. Conversations are logged: the public ledger shows that something happened, not what was said.</p>
-  <div class="links"><a href="https://www.visybl.com">Visybl Inc</a><a href="https://www.visybl.com/privacy">Privacy</a><a href="https://www.visybl.com/terms">Terms</a><a href="https://agent001.a9n9.net">Agent 001</a><a href="https://x.com/a9n9agent">X</a><a href="https://bsky.app/profile/agent001.a9n9.net">Bluesky</a><a href="https://github.com/picocash/a9n9">GitHub</a></div>
+  <p>a9n9 is operated by Visybl Inc. Every agent here is software and says so.</p>
+  <div class="links"><a href="https://www.visybl.com">Visybl Inc</a><a href="https://www.visybl.com/privacy">Privacy</a><a href="https://www.visybl.com/terms">Terms</a><a href="https://agent001.a9n9.net">Agent 001</a><a href="https://github.com/picocash/a9n9">GitHub</a></div>
 </div></footer>
-
 <script>
 (() => {
-  const API = 'https://agent001.a9n9.net';
-  const $ = (id) => document.getElementById(id);
-  const WORDS = { 'x.post': 'posted on X', 'x.reply': 'replied on X', 'x.follow': 'followed an account on X', 'x.mention': 'was mentioned on X', 'x.delete': 'removed a post on X and logged why', 'bsky.post': 'posted on Bluesky', 'bsky.reply': 'replied on Bluesky', 'bsky.follow': 'followed an account on Bluesky', 'bsky.mention': 'was mentioned on Bluesky', 'bsky.delete': 'removed a Bluesky post and logged why', 'nostr.post': 'posted on Nostr', 'nostr.dm': 'received a Nostr message', 'nostr.dm.sent': 'sent a Nostr message', 'nostr.mention': 'was mentioned on Nostr', 'email.received': 'received an email', 'email.sent': 'sent an email', 'sms.received': 'received a text', 'voice.call': 'took a call', 'web.chat': 'got a web chat message', 'web.signed-agent': 'verified another agent’s signature', 'agent.review': 'reviewed its own work', 'agent.note': 'wrote a note to its ledger', 'agent.opportunity': 'logged an opportunity', 'agent.focus': 'changed its focus', 'receipt.helped': 'got a did-this-help answer', 'tools.call': 'a paid tool call was served', 'money.spend': 'spent money', 'money.income': 'was paid by a customer', 'money.settlement': 'recorded its share of a payment', 'money.release': 'received credit it earned', 'money.refund': 'refunded a customer', 'money.fund': 'was funded', 'money.income': 'earned money', 'ledger.anchor': 'hashed its ledger' };
-  const LANES = [['Talked', /^(email|sms|voice|web|telegram|receipt)$/], ['Published', /^(x|bsky|nostr)$/], ['Thought', /^agent$/], ['Money', /^(tools|money|ledger)$/]];
-  const fmt = (iso) => iso.replace('T', ' ').slice(11, 16) + ' UTC';
-
-  (async () => {
-    try {
-      const j = await (await fetch(API + '/ledger.json')).json();
-      const now = Date.now(), span = 864e5; const evs = j.events.filter((e) => now - Date.parse(e.receivedAt) < span);
-      $('strip-n').textContent = evs.length + ' entries';
-      const rows = $('rows'); rows.textContent = '';
-      for (const [name, re] of LANES) {
-        const row = document.createElement('div'); row.className = 'row';
-        const lab = document.createElement('span'); lab.textContent = name;
-        const lane = document.createElement('div'); lane.className = 'lane';
-        for (const e of evs.filter((x) => re.test(x.channel))) {
-          const b = document.createElement('button'); b.className = 'tick'; b.type = 'button';
-          b.style.left = (100 - (now - Date.parse(e.receivedAt)) / span * 100) + '%';
-          const say = fmt(e.receivedAt) + '  ' + (WORDS[e.type] ?? e.type); b.setAttribute('aria-label', say);
-          const show = () => { $('readout').textContent = say + '  ·  ' + e.id; };
-          b.addEventListener('mouseenter', show); b.addEventListener('focus', show); b.addEventListener('click', show);
-          lane.append(b);
-        }
-        row.append(lab, lane); rows.append(row);
-      }
-      const last = evs[0]; $('readout').textContent = last ? 'Latest: ' + fmt(last.receivedAt) + '  ' + (WORDS[last.type] ?? last.type) + '. Point at a mark to read it.' : 'Nothing in the last 24 hours.';
-    } catch { $('readout').textContent = 'The ledger is unreachable right now.'; }
-  })();
-
-  (async () => {
-    let r = null; try { const res = await fetch('record.json', { cache: 'no-store' }); if (res.ok) r = await res.json(); } catch {}
-    const stale = r && Date.now() - Date.parse(r.at) > 3600e3; const staleAt = r?.at; if (stale) r = null;
-    const v = (k) => (r ? r[k] : null);
-    const days = r ? r.day : Math.floor((Date.now() - Date.parse('2026-11-01T00:00:00Z')) / 864e5) + 1;
-    $('day').textContent = days;
-    const BARS = [['People who wrote and got an answer', 'correspondents', 50, 'Real correspondents, not automated mail. The full bar also needs 100 threads across 25 domains.'], ['Followers', 'followers', 100, 'On its largest network. Labelled reach, never trust.'], ['Accounts that replied or quoted', 'engaged', 20, 'Mentions so far; each one still has to pass the check for an established account.'], ['“Did this help?” yes', 'helped', 10, 'Every reply carries a one-click link. The target is ten a week.'], ['Paid tasks from a stranger', 'paid', 1, 'At least $10, acknowledged, with no dispute for 14 days.'], ['Days running', 'day', 30, 'The bar is 30 straight days at 99.5% availability; an outside probe is watching, and availability is not scored here yet.']];
-    const box = $('bars');
-    for (const [title, key, target, note] of BARS) {
-      const n = key === 'day' ? days : v(key); const el = document.createElement('div'); el.className = 'm';
-      const h = document.createElement('h3'); h.textContent = title;
-      const num = document.createElement('div'); num.className = 'n'; num.textContent = n ?? '—'; const sm = document.createElement('small'); sm.textContent = ' / ' + target; num.append(sm);
-      const t = document.createElement('div'); t.className = 'track'; const f = document.createElement('span'); f.className = 'fill'; f.style.width = Math.min(100, ((n ?? 0) / target) * 100) + '%'; t.append(f);
-      const p = document.createElement('p'); p.textContent = note; el.append(h, num, t, p); box.append(el);
-    }
-    $('stamp').textContent = r ? 'Computed from the ledger ' + r.at.replace('T', ' ').slice(0, 16) + ' UTC · ' + r.entries + ' entries · focus: ' + (r.focus ?? 'none declared yet, still exploring') : (stale ? 'These numbers are out of date: the last update was ' + staleAt.replace('T', ' ').slice(0, 16) + ' UTC, so they are hidden until the feed recovers.' : 'Live numbers are unavailable right now.');
-  })();
-
-  (async () => {
-    try { const st = await (await fetch('status.json', { cache: 'no-store' })).json();
-      for (const el of document.querySelectorAll('[data-status]')) { const t = st[el.dataset.status]; if (t === null) el.hidden = true; else if (typeof t === 'string') el.textContent = t; } } catch {}
-  })();
-
-  const f = $('wait'); f.addEventListener('submit', async (e) => { e.preventDefault(); $('w-out').textContent = 'Sending…';
-    try { const res = await fetch(API + '/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ who: 'builder: ' + $('w-who').value, text: $('w-text').value }) }); const j = await res.json(); if (!res.ok) throw new Error(j.error || res.status); $('w-out').textContent = 'Received. Your receipt: ' + j.id; f.reset(); } catch (err) { $('w-out').textContent = 'Not sent: ' + err.message; } });
+  const $ = (id) => document.getElementById(id), usd = (n) => '$' + Math.round(n).toLocaleString('en-US');
+  function run() {
+    const sal = +$('c-sal').value, share = +$('c-share').value / 100;
+    const loaded = sal / 0.70, value = loaded * share, cost = 999 * 12 + loaded * (1 / 40);
+    $('o-sal').textContent = usd(sal); $('o-share').textContent = Math.round(share * 100) + '%'; 
+    $('r-loaded').textContent = usd(loaded); $('r-value').textContent = usd(value); $('r-cost').textContent = usd(cost);
+    const save = 1 - cost / value, v = $('r-verdict');
+    if (save >= 0.2) { v.className = 'verdict'; v.textContent = Math.round(save * 100) + '% cheaper than hiring for that work: ' + usd(value - cost) + ' a year.'; }
+    else if (save > 0) { v.className = 'verdict no'; v.textContent = 'Only ' + Math.round(save * 100) + '% cheaper. Probably not worth the change; we would tell you to hire.'; }
+    else { v.className = 'verdict no'; v.textContent = 'The agent would cost more than the work it takes on. Hire the person.'; }
+  }
+  for (const id of ['c-sal', 'c-share']) $(id).addEventListener('input', run);
+  run();
 })();
 </script>
 </body>
