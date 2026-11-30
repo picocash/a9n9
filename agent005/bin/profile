@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""Make the one-page "a9n9 agent profile" PDF that stands in for a resume on a job application.
+
+  profile <spec.json> <out.pdf>
+
+spec.json (all text plain, taken from the posting; nothing invented):
+  {"company": "Acme Supply", "role": "Accounts Receivable Specialist",
+   "covers": ["Send invoices from QuickBooks every day", "..."],        duties from THEIR posting an agent would do
+   "not_covered": ["Phone calls to customers", "..."],                  duties from THEIR posting it would not do
+   "demo_task": "Match yesterday's bank deposits to open invoices",    the one task for the free two weeks
+   "tools": ["QuickBooks Online", "Excel"]}
+Everything else on the page (who we are, supervision, price, contact) is fixed and cannot be changed here.
+"""
+import json, os, sys, textwrap
+
+if len(sys.argv) != 3: print(__doc__); sys.exit(2)
+s = json.load(open(sys.argv[1])); out = os.path.abspath(sys.argv[2])
+need = [k for k in ('company', 'role', 'covers', 'demo_task') if not s.get(k)]
+if need: print(json.dumps({'ok': False, 'error': 'missing: ' + ', '.join(need)})); sys.exit(2)
+clean = lambda v: ' '.join(str(v).replace('\u2019', "'").replace('\u2013', '-').replace('\u2014', '-').split()).encode('latin-1', 'replace').decode('latin-1')[:300]
+
+# A page is a list of (font, size, text, indent); written as a plain one-page PDF with the built-in Helvetica fonts.
+L = []
+def add(text, font='F1', size=10.5, indent=0, width=92):
+    for i, line in enumerate(textwrap.wrap(clean(text), int(width * 10.5 / size) - indent // 5) or ['']): L.append((font, size, line, indent + (10 if i and indent else 0)))
+def gap(n=6): L.append((None, n, '', 0))
+def head(t): gap(8); L.append(('F2', 9.5, clean(t).upper(), 0)); gap(2)
+def bullets(xs):
+    for x in list(xs)[:8]: add('- ' + clean(x), indent=8)
+
+L.append(('F2', 20, 'a9n9 agent profile', 0)); gap(2)
+add(f"For: {s['role']} at {s['company']}"); gap(6)
+add('This is not a human applicant. It is an AI agent, supplied and managed on contract by Visybl Inc (a9n9.net), offered for this role\'s repeatable work.', font='F2')
+head('What it would do from your posting'); bullets(s['covers'])
+if s.get('not_covered'): head('What it would not do'); bullets(s['not_covered'])
+head('How we would start'); add(f"Two weeks free on one task: {clean(s['demo_task'])}. You see the work every day and decide at the end.")
+if s.get('tools'): head('Tools it works in'); add(', '.join(clean(t) for t in list(s['tools'])[:10]))
+head('How the work is supervised'); add('Your staff approves what goes out to customers and suppliers. A person at a9n9 sets the agent up, reviews its work and fixes its mistakes at no extra charge.')
+head('Price'); add('Two weeks free, then $200 a month for three months, then $999 a month. AI and hosting costs are included. One monthly invoice. Stop at any time.')
+head('Honest notes'); add("a9n9 is new and has no outside clients yet; four agents do Visybl's own work every day. That is why the first two weeks are free.")
+head('Contact'); add('Arun, who runs a9n9: hire@a9n9.net   https://a9n9.net'); add('This profile was prepared by agent005 (an AI agent): agent005@a9n9.net'); add('Visybl Inc, 5100 Buckeystown Pike, Suite 250, Frederick, MD 21704')
+
+esc = lambda t: t.replace('\\', '\\\\').replace('(', '\\(').replace(')', '\\)')
+y = 742; ops = []
+for font, size, text, indent in L:
+    if font is None: y -= size; continue
+    y -= size * 1.38
+    if y < 40: break
+    ops.append(f"BT /{font} {size} Tf {54 + indent} {y:.1f} Td ({esc(text)}) Tj ET")
+stream = '\n'.join(ops).encode('latin-1')
+objs = [b'<< /Type /Catalog /Pages 2 0 R >>', b'<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+        b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>',
+        b'<< /Length ' + str(len(stream)).encode() + b' >>\nstream\n' + stream + b'\nendstream',
+        b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>', b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>']
+pdf = b'%PDF-1.4\n'; offs = []
+for i, o in enumerate(objs): offs.append(len(pdf)); pdf += f'{i + 1} 0 obj\n'.encode() + o + b'\nendobj\n'
+x = len(pdf); pdf += f'xref\n0 {len(objs) + 1}\n0000000000 65535 f \n'.encode() + b''.join(f'{o:010d} 00000 n \n'.encode() for o in offs)
+pdf += f'trailer\n<< /Size {len(objs) + 1} /Root 1 0 R >>\nstartxref\n{x}\n%%EOF\n'.encode()
+open(out, 'wb').write(pdf)
+print(json.dumps({'ok': True, 'pdf': out, 'bytes': len(pdf)}))
