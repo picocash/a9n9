@@ -27,6 +27,12 @@ const HINT_LIVE = '2026-11-27T18:17:00Z';
 // round number allows the cue; shown = rounds where at least one cue appeared; events = cue lines; byKind = cue lines per kind.
 const CUE_LIVE = '2026-11-29T21:19:00Z';
 const tri = () => ({ started: 0, plated: 0, left: 0 });
+// Plating opens at 4:00 of cooking instead of 5:00 (game 1b5f8d6, live 2026-11-30T13:36Z, agent002 7136fd1162). pass.before / sinceLive =
+// rounds started before / after; left3to5min = rounds left with 180-299 s seen on the clock; platedBefore5min = plated with under 300 s
+// cooked (only possible since the change); medianScore = median judges' total of the plated rounds (null when none).
+const PASS240_LIVE = '2026-11-30T13:36:00Z';
+const passSide = () => ({ started: 0, plated: 0, left: 0, left3to5min: 0, platedBefore5min: 0, medianScore: null, scores: [] });
+const median = (a) => { if (!a.length) return null; const b = [...a].sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
 const MINUTES = ['under 1 min', '1-2 min', '2-3 min', '3-4 min', '4-5 min', '5-6 min (plating open)'];
 function roundsOf(evs) {
   const done = []; let r = null; const close = () => { if (r) done.push(r); r = null; };
@@ -38,7 +44,7 @@ function roundsOf(evs) {
     else if (e.e === 'cue') r.cues.push(typeof e.kind === 'string' && /^[a-z]{1,10}$/.test(e.kind) ? e.kind : 'other');
     else if (e.e === 'beat') { r.acted ||= (Number(e.acts) || 0) > 0; r.sec = Math.max(r.sec, (Number(e.min) || 0) * 60); if (e.items > 0) r.pan = true; }
     else if (e.e === 'away') { r.sec = Math.max(r.sec, Number(e.sec) || 0); if (e.items > 0) r.pan = true; if (Array.isArray(e.log) && e.log.length) { r.acted = true; if (e.log.some((x) => x?.[1] && x[1] !== 'heat')) r.prep = true; } }
-    else if (e.e === 'plated') { if (e.official === false) { r.noScore = true; close(); } else { r.plated = true; r.win = e.win === true; r.day = String(e.t).slice(0, 10); close(); } }
+    else if (e.e === 'plated') { if (e.official === false) { r.noScore = true; close(); } else { r.plated = true; r.win = e.win === true; r.total = Number.isFinite(e.total) ? e.total : null; r.psec = Number(e.sec) || 0; r.day = String(e.t).slice(0, 10); close(); } }
   }
   close(); return done;
 }
@@ -81,11 +87,13 @@ export function gameStats(dataDir = GAME_DATA, { any = process.env.GAME_STATS_AN
         if (!s.tag && s.vt >= weekAgo) { const r = (refs[s.host || 'no referrer sent (typed, bookmark, app, or a site that hides it)'] ??= { visits: 0, started: 0, plated: 0 }); r.visits += 1; r.started += s.start; r.plated += s.plated; } }
       if (s.plated) { const d = (depth[s.tag || 'no tag'] ??= { sessionsThatPlated: 0, plates: 0, platedMoreThanOnce: 0, reachedLevel2: 0, reachedLevel3: 0 }); d.sessionsThatPlated += 1; d.plates += s.plated; if (s.plated > 1) d.platedMoreThanOnce += 1; if (s.lv?.[2]?.plated) d.reachedLevel2 += 1; if (s.lv?.[3]?.plated) d.reachedLevel3 += 1; }
       for (const r of roundsOf(s.ev ?? [])) { const L = (funnel.byLevel[r.level] ??= { started: 0, plated: 0, beats: 0, left: 0, platedToday: 0, beatsToday: 0, leftByStep: {}, leftByMinute: Object.fromEntries(MINUTES.map((m) => [m, 0])), hint: { liveSince: HINT_LIVE, before: { started: 0, plated: 0, left: 0 }, sinceLive: { started: 0, plated: 0, left: 0 }, shown: 0, shownThenPlated: 0, shownThenLeft: 0 },
+          pass: { liveSince: PASS240_LIVE, opensAtSecond: { before: 300, sinceLive: 240 }, before: passSide(), sinceLive: passSide() },
           cue: { liveSince: CUE_LIVE, before: tri(), sinceLive: tri(), eligibleSinceLive: tri(), notEligibleSinceLive: tri(), shown: 0, shownThenPlated: 0, shownThenLeft: 0, eligibleNeverShown: tri(), events: 0, byKind: {} } });
         { const H = L.hint, side = r.at >= HINT_LIVE ? H.sinceLive : H.before; side.started += 1; side[r.plated ? 'plated' : 'left'] += 1; if (r.nudged) { H.shown += 1; H[r.plated ? 'shownThenPlated' : 'shownThenLeft'] += 1; } }
         { const C = L.cue, end = r.plated ? 'plated' : 'left', add = (t) => { t.started += 1; t[end] += 1; }, live = r.at >= CUE_LIVE; add(live ? C.sinceLive : C.before);
           if (live) { const el = r.level === 1 && r.n <= 3; add(el ? C.eligibleSinceLive : C.notEligibleSinceLive); if (el && !r.cues.length) add(C.eligibleNeverShown); }
           if (r.cues.length) { C.shown += 1; C[r.plated ? 'shownThenPlated' : 'shownThenLeft'] += 1; C.events += r.cues.length; for (const k of r.cues) C.byKind[k] = (C.byKind[k] ?? 0) + 1; } }
+        { const P = r.at >= PASS240_LIVE ? L.pass.sinceLive : L.pass.before; P.started += 1; if (r.plated) { P.plated += 1; if (r.psec && r.psec < 300) P.platedBefore5min += 1; if (r.total != null) P.scores.push(r.total); } else { P.left += 1; if (r.sec >= 180 && r.sec < 300) P.left3to5min += 1; } }
         L.started += 1; if (r.plated) { L.plated += 1; if (r.win) L.beats += 1; if (r.day === today) { L.platedToday += 1; if (r.win) L.beatsToday += 1; } }
         else { L.left += 1; const st = stepOf(r); L.leftByStep[st] = (L.leftByStep[st] ?? 0) + 1; L.leftByMinute[MINUTES[Math.min(5, Math.floor(r.sec / 60))]] += 1; } } }
     if (s.lv && s.src !== 'selftest') for (const [n, v] of Object.entries(s.lv)) { const b = (by[`level:${n}`] ??= zero()); b.started += v.started; b.plated += v.plated; }
@@ -93,6 +101,7 @@ export function gameStats(dataDir = GAME_DATA, { any = process.env.GAME_STATS_AN
   // plateRecords = every scored plate the server stored, per level, with its own verdict against the house chef. It includes plates from browsers
   // that asked not to be tracked (no page events, so they are missing from `beats` above) and test rounds.
   const plateRecords = {}; try { for (const pf of fs.readdirSync(`${dataDir}/plates`)) { try { const p = JSON.parse(fs.readFileSync(`${dataDir}/plates/${pf}`, 'utf8')); if (!p.duel) continue; const R = (plateRecords[LV(p.level)] ??= { scored: 0, beats: 0, beatsFromUntrackedBrowsers: 0, bestPlayerTotal: 0 }); R.scored += 1; R.bestPlayerTotal = Math.max(R.bestPlayerTotal, Number(p.total) || 0); if (p.duel.win) { R.beats += 1; if (!p.sid) R.beatsFromUntrackedBrowsers += 1; } } catch {} } } catch {}
+  for (const L of Object.values(funnel.byLevel)) for (const P of [L.pass.before, L.pass.sinceLive]) { P.medianScore = median(P.scores); delete P.scores; }
   funnel.untaggedReferrers = { days: 7, top: Object.fromEntries(Object.entries(refs).sort((a, b) => b[1].visits - a[1].visits).slice(0, 10)) }; funnel.depthBySource = depth;
   return { files: files.length, firstDay: files[0]?.slice(0, 10) ?? null, lastDay: files.at(-1)?.slice(0, 10) ?? null, countedOnlyPublic: !any, by, sharePage, funnel, plateRecords };
 }
