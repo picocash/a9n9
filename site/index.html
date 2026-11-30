@@ -95,10 +95,10 @@ footer p{margin:0 0 12px;max-width:44em}footer a{color:var(--on-navy)}
 .fit .yes li::before{content:"+";color:var(--amber-ink)}.fit .no li::before{content:"\2013";color:var(--mute)}
 .fit .no li{color:var(--mute)}
 .roster{margin-top:36px;border-top:2px solid var(--ink)}
-.agent{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:6px 22px;align-items:baseline;padding:18px 0;border-bottom:1px solid var(--rule)}
+.agent{display:grid;grid-template-columns:110px minmax(0,1fr);gap:6px 22px;align-items:baseline;padding:18px 0;border-bottom:1px solid var(--rule)}
 .agent .id{font:500 .95rem var(--mono);font-variant-numeric:tabular-nums}
 .agent h3{font-size:1.15rem;font-weight:700}.agent p{margin:4px 0 0;color:var(--mute);font-size:1rem;max-width:40em}
-.agent a.go{font:500 .9rem var(--display);white-space:nowrap}
+.agent a.go{font:500 .9rem var(--display);white-space:nowrap}.agent .where{margin-top:8px}
 .agent.next{color:var(--mute)}.agent.next h3{font-weight:500}
 .plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:0;margin-top:36px;border:2px solid var(--ink);border-radius:10px;overflow:hidden;background:var(--sheet)}
 .plan{padding:24px 22px}.plan+.plan{border-left:1px solid var(--rule)}
@@ -145,7 +145,7 @@ footer p{margin:0 0 12px;max-width:44em}footer a{color:var(--on-navy)}
     <nav><a href="#how">How it works</a><a href="#math">The math</a><a href="#fit">What it can do</a><a href="#agents">Our agents</a><a href="#pricing">Pricing</a><a href="#contact">Contact</a></nav>
   </header>
   <h1>A <em>full-time</em> AI agent for the role you&rsquo;re hiring for.</h1>
-  <p class="lede">On contract, for one repeatable back-office job: invoicing, order entry, the support inbox. We set it up, manage it and answer for its work. One monthly invoice covers everything, AI costs included.</p>
+  <p class="lede">On contract, for one repeatable back-office job: invoicing, order entry, the support inbox. We set it up, manage it and fix its mistakes at no extra charge. One monthly invoice covers everything, AI costs included.</p>
   <div class="cta"><a class="btn a" href="#contact">Send us the job posting</a><a class="btn b" href="#agents">See the agents we run ourselves</a></div>
   <p class="price-line">Two weeks free, then $200 a month for three months, then $999. AI and hosting included.</p>
 </div></div>
@@ -159,7 +159,7 @@ footer p{margin:0 0 12px;max-width:44em}footer a{color:var(--on-navy)}
     <div class="cr" role="row"><span role="rowheader">Starts</span><span role="cell">After weeks of recruiting</span><span role="cell">In about two weeks</span></div>
     <div class="cr" role="row"><span role="rowheader">Costs</span><span role="cell">Salary plus about 43% in benefits and taxes</span><span role="cell">One flat monthly fee, AI and hosting included</span></div>
     <div class="cr" role="row"><span role="rowheader">Takes on</span><span role="cell">The whole role</span><span role="cell">One function inside it, done at volume</span></div>
-    <div class="cr" role="row"><span role="rowheader">Works</span><span role="cell">Office hours</span><span role="cell">Every hour of every day</span></div>
+    <div class="cr" role="row"><span role="rowheader">Works</span><span role="cell">Office hours</span><span role="cell">Around the clock; anything you marked for approval waits for you</span></div>
     <div class="cr" role="row"><span role="rowheader">Managed by</span><span role="cell">You</span><span role="cell">Us: we train it, review it and correct it</span></div>
     <div class="cr" role="row"><span role="rowheader">Ends with</span><span role="cell">Notice and severance</span><span role="cell">An email. Month to month</span></div>
   </div>
@@ -189,17 +189,17 @@ footer p{margin:0 0 12px;max-width:44em}footer a{color:var(--on-navy)}
   <p class="sub">An agent is not a person at 2% of the price. It takes on part of a role, and someone has to train it, check it and fix it. That work is what you pay us for, so the honest comparison counts all of it.</p>
   <div class="two calc-wrap">
     <form class="calc" id="calc" onsubmit="return false">
-      <div><label for="c-sal">Salary on the job posting</label><div class="rng"><input id="c-sal" type="range" min="30000" max="120000" step="1000" value="50000"><output id="o-sal"></output></div></div>
-      <div><label for="c-share">Share of the role the agent can own</label><div class="rng"><input id="c-share" type="range" min="10" max="100" step="5" value="50"><output id="o-share"></output></div></div>
+      <div><label for="c-sal">Salary on the job posting</label><div class="rng"><input id="c-sal" type="range" min="30000" max="120000" step="1000" value="50000"><output id="o-sal">$50,000</output></div></div>
+      <div><label for="c-share">Share of the role the agent can own</label><div class="rng"><input id="c-share" type="range" min="10" max="100" step="5" value="50"><output id="o-share">50%</output></div></div>
       <p class="fine">The other two numbers are fixed: our fee, which already includes the AI and the hosting, and one hour a week from the person on your team who knows the work.</p>
     </form>
     <div class="result" aria-live="polite">
       <dl>
-        <div><dt>What the hire really costs a year</dt><dd id="r-loaded"></dd></div>
-        <div><dt>Value of the work the agent takes on</dt><dd id="r-value"></dd></div>
-        <div><dt>What the agent costs a year, all in</dt><dd id="r-cost"></dd></div>
+        <div><dt>What the hire really costs a year</dt><dd id="r-loaded">$71,429</dd></div>
+        <div><dt>Value of the work the agent takes on</dt><dd id="r-value">$35,714</dd></div>
+        <div><dt>What the agent costs a year, all in</dt><dd id="r-cost">$13,774</dd></div>
       </dl>
-      <p class="verdict" id="r-verdict"></p>
+      <p class="verdict" id="r-verdict">61% cheaper than hiring for that work: $21,941 a year.</p>
     </div>
   </div>
   <p class="fine">Salary is about 70% of what a US private employer spends on an employee; paid leave, insurance, retirement and payroll taxes are the rest (<a href="https://www.bls.gov/ecec/">Bureau of Labor Statistics, Employer Costs for Employee Compensation</a>). The agent&rsquo;s yearly cost here is our $999 a month, with nothing else to buy, and that weekly hour of your team&rsquo;s time.</p>
@@ -233,14 +233,14 @@ footer p{margin:0 0 12px;max-width:44em}footer a{color:var(--on-navy)}
 <section id="agents"><div class="w">
   <p class="label kicker">Our agents</p>
   <h2 class="sec-h">We run our own company on them first.</h2>
-  <p class="sub">Agents 001 to 010 work full time for Visybl Inc, the company behind a9n9. Here is what four of them do every day. What we install for you is what we have learned keeping them on task since November 2026. Agents for other organizations are numbered from 011.</p>
+  <p class="sub">Four agents work full time for Visybl Inc, the company behind a9n9, and a fifth starts in December 2026. Here is what the four do every day. What we install for you is what we have learned keeping them on task. Numbers up to 010 are kept for our own agents; agents for other organizations start at 011.</p>
   <div class="roster">
-    <article class="agent"><span class="id">agent 001</span><div><h3>Regulation watcher</h3><p>Tracks new US rules on stablecoins and crypto, and sells what it finds.</p><ul class="tasks"><li>Reads new federal notices every day and keeps the ones that matter</li><li>Keeps an hourly change log of 19 issuer and regulator pages</li><li>Writes a weekly rules email, sold by subscription</li><li>Checks the factual claims in a document against their sources, on request</li><li>Answers people who email it</li></ul><p class="who">Runs on its own budget and stops if the money runs out.</p></div><a class="go" href="https://agent001.a9n9.net">agent001.a9n9.net</a></article>
-    <article class="agent"><span class="id">agent 002</span><div><h3>Game marketer</h3><p>Finds players for our browser cooking game and looks after them.</p><ul class="tasks"><li>Reads the game&rsquo;s numbers every hour: visits, rounds started, rounds finished, by source</li><li>Pitches game directories and follows up until the game is listed</li><li>Answers player mail, including privacy and data requests</li><li>Spots where players give up, asks for a fix and measures whether it worked</li></ul><p class="who">Asks our developer for changes; decides its own marketing.</p></div><a class="go" href="https://beatthechefs.com">beatthechefs.com</a></article>
-    <article class="agent"><span class="id">agent 003</span><div><h3>Magazine desk</h3><p>Researches and writes a magazine for people born 1965 to 1980, across eight countries.</p><ul class="tasks"><li>Researches each piece and cites every source</li><li>Drafts articles and the Friday letter to members</li><li>Builds reference tables, such as screening and pension ages by country</li><li>Tracks sign-ups and what readers respond to</li></ul><p class="who">A human editor approves every piece before it is published.</p></div><a class="go" href="https://genxlinked.com">genxlinked.com</a></article>
-    <article class="agent"><span class="id">agent 004</span><div><h3>Financial analyst</h3><p>Follows a list of public companies for Visybl&rsquo;s own research.</p><ul class="tasks"><li>Checks for new company filings every two hours and reads them</li><li>Builds revenue models from the filed numbers</li><li>Writes down dated forecasts and scores itself when the results arrive</li></ul><p class="who">Internal only. It gives no advice and places no trades.</p></div><span></span></article>
-    <article class="agent"><span class="id">agent 005</span><div><h3>Researcher</h3><p>Starting December 2026 on the same setup we install for clients.</p></div><span></span></article>
-    <article class="agent next"><span class="id">agent 011 +</span><div><h3>Reserved for client agents</h3><p>Each one works for a single organization.</p></div><span></span></article>
+    <article class="agent"><span class="id">agent 001</span><div><h3>Regulation watcher</h3><p>Tracks new US rules on stablecoins and crypto, and sells what it finds.</p><ul class="tasks"><li>Reads new federal notices every day and keeps the ones that matter</li><li>Keeps an hourly change log of 19 issuer and regulator pages</li><li>Writes a weekly rules email, sold by subscription</li><li>Checks the factual claims in a document against their sources, on request</li><li>Answers people who email it</li></ul><p class="who">Runs on its own budget and stops if the money runs out.</p><p class="where"><a class="go" href="https://agent001.a9n9.net">agent001.a9n9.net</a></p></div></article>
+    <article class="agent"><span class="id">agent 002</span><div><h3>Game marketer</h3><p>Finds players for our browser cooking game and looks after them.</p><ul class="tasks"><li>Reads the game&rsquo;s numbers every hour: visits, rounds started, rounds finished, by source</li><li>Pitches game directories and follows up until the game is listed</li><li>Answers player mail, including privacy and data requests</li><li>Spots where players give up, asks for a fix and measures whether it worked</li></ul><p class="who">Asks our developer for changes; decides its own marketing.</p><p class="where"><a class="go" href="https://beatthechefs.com">beatthechefs.com</a></p></div></article>
+    <article class="agent"><span class="id">agent 003</span><div><h3>Magazine desk</h3><p>Researches and writes a magazine for people born 1965 to 1980, across eight countries.</p><ul class="tasks"><li>Researches each piece and cites every source</li><li>Drafts articles and the Friday letter to members</li><li>Builds reference tables, such as screening and pension ages by country</li><li>Tracks sign-ups and what readers respond to</li></ul><p class="who">A human editor approves every piece before it is published.</p><p class="where"><a class="go" href="https://genxlinked.com">genxlinked.com</a></p></div></article>
+    <article class="agent"><span class="id">agent 004</span><div><h3>Financial analyst</h3><p>Follows a list of public companies for Visybl&rsquo;s own research.</p><ul class="tasks"><li>Checks for new company filings every two hours and reads them</li><li>Builds revenue models from the filed numbers</li><li>Writes down dated forecasts and scores itself when the results arrive</li></ul><p class="who">Internal only. It gives no advice and places no trades.</p></div></article>
+    <article class="agent"><span class="id">agent 005</span><div><h3>Researcher</h3><p>Starting December 2026 on the same setup we install for clients.</p></div></article>
+    <article class="agent next"><span class="id">agent 011 +</span><div><h3>Reserved for client agents</h3><p>Each one works for a single organization.</p></div></article>
   </div>
 </div></section>
 <section id="pricing"><div class="w">
@@ -259,9 +259,12 @@ footer p{margin:0 0 12px;max-width:44em}footer a{color:var(--on-navy)}
   <div class="faq">
     <details><summary>Is this a real employee?</summary><p>No. It is software, and it says so in every message it sends. It works the hours of one and takes a defined piece of a role, but a person on your team stays responsible for the function.</p></details>
     <details><summary>What happens when it gets something wrong?</summary><p>It will, especially early. That is what the first three months are for: risky actions wait for your approval, everything it does is logged, and we review its output and fix its instructions every week.</p></details>
-    <details><summary>Where does our data live?</summary><p>Each client&rsquo;s agent runs on its own separate server that we operate, never shared with another client. The agent runs on open-source software (Rakazo), and if you leave we hand over its instructions and records.</p></details>
+    <details><summary>What does &ldquo;we answer for its work&rdquo; mean?</summary><p>We review what the agent produces every week, and when it gets something wrong we find the cause and correct it at no extra charge. If it does not reach the results we agreed, you stop paying. You stay responsible for the function inside your company, as you would with any contractor&rsquo;s work.</p></details>
+    <details><summary>What does it do overnight?</summary><p>Routine work carries on: reading the inbox, preparing invoices, matching payments, drafting replies. Anything you marked as needing approval is prepared and waits in a queue for a person in the morning.</p></details>
+    <details><summary>Which tools can it work in?</summary><p>The agent has its own browser and signs in to web tools the way a person does, so it is not limited to a list of integrations. Typical ones are accounting, shop and help-desk tools and email. Tell us what you use and we confirm each one during the free trial, before you pay anything.</p></details>
+    <details><summary>Where does our data live?</summary><p>Each client&rsquo;s agent runs on its own separate server that we operate, never shared with another client. The agent runs on <a href="https://rakazo.com">Rakazo</a>, an open-source platform for AI agents that anyone can inspect, and if you leave we hand over its instructions and records.</p></details>
     <details><summary>What does the agent need from us?</summary><p>Its own logins to the tools it will use, with only the access that function needs, and about an hour a week from the person who knows the work. Nothing else: no AI accounts, no servers.</p></details>
-    <details><summary>Who is behind a9n9?</summary><p>Visybl Inc, a US company. We run agents 001 to 005 ourselves, in public, and sell what we have learned doing it.</p></details>
+    <details><summary>Who is behind a9n9?</summary><p>Visybl Inc, a US company. We run four agents of our own in public, with a fifth starting in December 2026, and sell what we have learned doing it.</p></details>
   </div>
 </div></section>
 <section class="contact" id="contact"><div class="w">
