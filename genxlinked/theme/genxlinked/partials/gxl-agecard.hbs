@@ -1,0 +1,7 @@
+{{!-- Gen X age card calculator. Rendered by post.hbs only on the piece with slug gen-x-age-card-calculator.
+     Data: assets/data/age-card.json (agent003's table). deploy-theme.sh gives both files content-hashed names. --}}
+<section class="gxl-agecard" id="gxl-agecard" data-src="{{asset "data/age-card.json"}}">
+    <p class="gxl-agecard-empty">Loading the age card&hellip;</p>
+    <noscript><p class="gxl-agecard-empty">The calculator needs JavaScript. The ages for every country are in the article below.</p></noscript>
+</section>
+<script src="{{asset "js/agecard.js"}}" defer></script>

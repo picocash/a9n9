@@ -374,3 +374,31 @@ h1.gh-article-title { font-family: 'Big Shoulders Display', 'Arial Narrow', sans
 .gxl-first-join .gxl-fj-copy { flex: 1 0 100%; margin: 0; }
 .gxl-first-join .gxl-fj-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .gxl-first-join .gxl-fj-email { flex: 1 1 220px; min-width: 0; max-width: 360px; font: inherit; font-weight: 400; padding: 10px 12px; border: 2px solid currentColor; border-radius: 0; background: #fff; color: #222; }
+
+/* Gen X age card calculator (one piece: slug gen-x-age-card-calculator) */
+.gxl-agecard { background: var(--gxl-paper); border: 3px solid var(--gxl-ink); box-shadow: 8px 8px 0 var(--gxl-mustard); padding: 22px 22px 24px; margin-bottom: 40px; font-size: 1.7rem; }
+.gxl-agecard .gxl-agecard-h { font-size: 3rem; line-height: 1.05; margin: 0 0 16px; }
+.gxl-agecard-form { display: flex; flex-wrap: wrap; gap: 14px 18px; }
+.gxl-agecard-field { flex: 1 1 200px; min-width: 0; display: grid; gap: 6px; }
+.gxl-agecard-field label { font-family: var(--gxl-mono); font-weight: 700; font-size: 1.15rem; text-transform: uppercase; letter-spacing: .06em; }
+.gxl-agecard-field select { width: 100%; padding: 12px 12px; font-family: var(--gxl-serif); font-size: 1.8rem; border: 2px solid var(--gxl-ink); border-radius: 0; background: #fff; color: var(--gxl-ink); }
+.gxl-agecard-field select:focus { outline: 3px solid var(--gxl-mustard); outline-offset: 0; }
+.gxl-agecard-out { margin-top: 18px; }
+.gxl-agecard .gxl-agecard-empty { margin: 0; color: var(--gxl-ink-2); font-size: 1.6rem; }
+.gxl-agecard .gxl-agecard-title { font-size: 2.6rem; line-height: 1.05; margin: 0 0 4px; }
+.gxl-agecard .gxl-agecard-sub { margin: 0 0 6px; font-size: 1.5rem; color: var(--gxl-ink-2); }
+.gxl-agecard .gxl-agecard-rows { list-style: none; margin: 0; padding: 0; }
+.gxl-agecard .gxl-agecard-row { margin: 0; padding: 14px 0; border-top: 1px solid var(--gxl-rule); }
+.gxl-agecard-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.gxl-agecard-label { font-family: var(--gxl-display); font-weight: 800; font-size: 2.1rem; line-height: 1.1; }
+.gxl-agecard-chip { font-family: var(--gxl-mono); font-weight: 700; font-size: 1.15rem; text-transform: uppercase; letter-spacing: .05em; padding: 3px 8px; border: 1.5px solid var(--gxl-ink); white-space: nowrap; }
+.is-open .gxl-agecard-chip, .is-this-year .gxl-agecard-chip { background: var(--gxl-teal); border-color: var(--gxl-teal); color: #fff; }
+.is-none .gxl-agecard-chip, .is-past .gxl-agecard-chip { border-style: dashed; color: var(--gxl-ink-2); border-color: var(--gxl-ink-2); }
+.gxl-agecard .gxl-agecard-when { margin: 4px 0 0; font-family: var(--gxl-mono); font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.gxl-agecard .gxl-agecard-text { margin: 4px 0 0; font-size: 1.55rem; line-height: 1.45; color: var(--gxl-ink-2); }
+.gxl-agecard .gxl-agecard-note { margin: 0; padding-top: 12px; border-top: 1px solid var(--gxl-rule); font-size: 1.3rem; line-height: 1.45; color: var(--gxl-ink-2); }
+.gxl-agecard-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.gxl-agecard-acts .gxl-btn { cursor: pointer; }
+.gxl-agecard .gxl-agecard-join { margin-top: 18px; padding-top: 14px; border-top: 2px solid var(--gxl-ink); font-size: 1.55rem; }
+@media (max-width: 480px) { .gxl-agecard { padding: 16px 14px 18px; box-shadow: 5px 5px 0 var(--gxl-mustard); } }
+.gxl-agecard .gxl-agecard-h, .gxl-agecard .gxl-agecard-title { font-family: var(--gxl-display); font-weight: 800; }

@@ -37,6 +37,7 @@
         </header>
 
         <section class="gh-content gh-canvas is-body{{#if @custom.enable_drop_caps_on_posts}} drop-cap{{/if}}">
+            {{#has slug="gen-x-age-card-calculator"}}{{> "gxl-agecard"}}{{/has}}
             {{content}}
         </section>
 
