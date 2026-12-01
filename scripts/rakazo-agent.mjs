@@ -5,13 +5,18 @@
 //   rakazo-agent.mjs install rakazo/agents/<name>.json  (re)copy the tools into the bot's computer (keys are kept)
 //   rakazo-agent.mjs instructions rakazo/agents/<name>.json   push the instructions again after editing the job file
 //   rakazo-agent.mjs check <name>                       wake the bot, wait for the run to end, show the last lines of its log
-//   rakazo-agent.mjs remove <name> --confirm            archive the bot, drop its mail rule and keys (its folder stays)
+//   rakazo-agent.mjs remove <name> --confirm [--delete]  archive the bot (or delete it for good), drop its mail rule and keys (its folder stays)
 //
 // Config: { name, description, owner, ownerUserId, spaceId, job: "<file next to the config>", routine: {name, cron, prompt?},
+//           computer: "dedicated" (default: its own computer and home folder) | "team" (the space's shared one),
+//           model: null (the instance default) | {provider, id}, e.g. {"provider": "anthropic", "id": "claude-haiku-5-5"},
 //           mail: { sending: null | {pitchPerDay, pitchPerWeek, followPerDay, followPerWeek, mustLink, footer} },
 //           parallelUsdPerDay: number | 0, unattended: true|false, files: [{from, to}] }
-// What it does NOT do: stand up a Rakazo instance, choose a model, or edit a bot's instructions that its owner changed in the UI
+// Every bot gets the standing rules in rakazo/instructions.skeleton.md around its job file, a starter playbook.md, and the
+// space-wide approval settings (no approval prompts, with a deny list) when unattended is true.
+// What it does NOT do: stand up a Rakazo instance, or edit a bot's instructions that its owner changed in the UI
 // (`instructions` refuses when the live text is not what this script last pushed, unless --force).
+// A removed bot's address name stays reserved in Rakazo: a name can be used once.
 // Secrets are created in ~/a9n9/secrets and in the bot's own folder (mode 600) and are never printed.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -44,6 +49,8 @@ function loadConfig(file) {
   if (!okId(c.ownerUserId) || !okId(c.spaceId)) die('ownerUserId and spaceId are required');
   if (!c.job || !fs.existsSync(path.join(c.dir, c.job))) die('job file not found next to the config');
   if (!/^[\d*/,-]+( [\d*/,-]+){4}$/.test(c.routine?.cron ?? '')) die('routine.cron must be a five-field cron line (UTC)');
+  c.computer ??= 'dedicated'; if (!['dedicated', 'team'].includes(c.computer)) die('computer must be "dedicated" or "team"');
+  if (c.model && !(/^[a-z0-9._-]{1,80}$/i.test(c.model.provider ?? '') && /^[A-Za-z0-9._:\/-]{1,200}$/.test(c.model.id ?? ''))) die('model must be {provider, id}');
   return c;
 }
 
@@ -122,19 +129,28 @@ function toolsKey(c, drop = false) {
   execFileSync('docker', ['compose', 'up', '-d', 'tools'], { cwd: '/home/ubuntu/a9n9', stdio: 'pipe', timeout: 120000 });
 }
 
-const computerOf = (c) => { const k = sql(`select "homeKey" from computers where "spaceId"='${c.spaceId}' and "userId"='${c.ownerUserId}' and scope='team' limit 1;`); return /^team-[0-9a-f]{16,64}$/.test(k) ? `rakazo-bot-${k}` : null; };
+// The home folder of the computer this bot uses (its own when dedicated, the space's shared one otherwise), on the host volume.
+const HOMES = '/var/lib/docker/volumes/rakazo_appdata/_data/homes';
+const homeKeyOf = (botId) => { const k = sql(`select c."homeKey" from bots b join computers c on c.id = b."computerId" where b.id='${botId}';`); return /^[A-Za-z0-9-]{8,80}$/.test(k) ? k : null; };   // team-<hash> for a shared computer, the bot's id for its own
 
-// Copy the tools and key files into ~/<name>/ on the space's computer. Works while the computer is stopped.
-function install(c) {
-  const box = computerOf(c); if (!box) return false;
+// Copy the tools and key files into ~/<name>/ in the bot's home folder. Works whether or not the computer is running or was ever started.
+// With starter=true (at creation) it also places a first playbook.md and log.md; a later install never touches those.
+function install(c, starter = false) {
+  const st = stateOf(c.name) ?? die('no state file for this agent'); const home = homeKeyOf(st.botId); if (!home) return false; const box = `${HOMES}/${home}`;
   const stage = fs.mkdtempSync(path.join(os.tmpdir(), 'rkz-')); const root = `${stage}/${c.name}`; fs.mkdirSync(`${root}/bin`, { recursive: true });
   const put = (from, to, mode) => { fs.copyFileSync(from, `${root}/${to}`); fs.chmodSync(`${root}/${to}`, mode); };
   if (c.mail) { put(`${REPO}/rakazo/tools/mail`, 'bin/mail', 0o755); put(`${S}/${c.name}-mail.env`, '.mail.env', 0o600); }
   if (c.parallelUsdPerDay > 0) { put(`${REPO}/rakazo/tools/parallel`, 'bin/parallel', 0o755); put(`${S}/${c.name}-tools.env`, '.tools.env', 0o600); }
   for (const f of c.files ?? []) { if (!/^[A-Za-z0-9._/-]+$/.test(f.to) || f.to.includes('..')) die(`bad file target ${f.to}`); fs.mkdirSync(path.dirname(`${root}/${f.to}`), { recursive: true }); put(path.join(c.dir, f.from), f.to, f.to.startsWith('bin/') ? 0o755 : 0o644); }
+  if (!starter) { try { starter = remote(`sudo sh -c '[ -e ${box}/${c.name}/playbook.md ] && echo yes || echo no'`).trim() === 'no'; } catch { /* keep false */ } }
+  if (starter) {
+    fs.writeFileSync(`${root}/playbook.md`, `# Playbook (what works, what does not). Read first every run; add a line when you learn something.\n\n## What worked\n\n## What wasted time\n\n## Site and form tricks\n`);
+    fs.writeFileSync(`${root}/log.md`, `# Log: three lines per run (did, learned, next)\n`);
+  }
   try {
     const tar = execFileSync('tar', ['-C', stage, '--owner=1000', '--group=1000', '-cf', '-', c.name], { maxBuffer: 64e6 });
-    execFileSync('ssh', ['-o', 'BatchMode=yes', HOST, `docker cp - ${box}:/home/rakazo/`], { input: tar, timeout: 120000 });
+    // the home folder may not exist before the computer's first start: make it with the computer user's id, never change one that exists
+    execFileSync('ssh', ['-o', 'BatchMode=yes', HOST, `sudo sh -c 'set -e; [ -d ${box} ] || install -d -o 1000 -g 1000 -m 755 ${box}; tar -C ${box} --numeric-owner -xf -'`], { input: tar, timeout: 120000 });
   } finally { fs.rmSync(stage, { recursive: true, force: true }); }
   return box;
 }
@@ -144,20 +160,32 @@ async function create(file) {
   const text = instructionsOf(c);
   const before = rpc(c, [{ path: 'bots/list', as: 'bots' }]);
   if (before.bots.some((b) => b.name === c.name)) die(`a bot named ${c.name} already exists in this space`);
+  if (sql(`select count(*) from bot_email_addresses where name='${c.name}';`) !== '0') die(`the address name ${c.name} was used before and stays reserved in Rakazo: pick a new name`);
   const made = rpc(c, [
     { path: 'bots/create', as: 'bot', input: { name: c.name, description: c.description ?? '', instructions: text, notifyOnFinish: false, dailyCheckIns: false, spawnKey: c.name } },
     { path: 'bots/claimEmailAddress', as: 'mail', input: { botId: '$bot.id', name: c.name } },
     { path: 'routines/create', as: 'routine', input: { botId: '$bot.id', name: c.routine.name ?? 'Hourly work', prompt: c.routine.prompt ?? DEFAULT_PROMPT, crons: [c.routine.cron], timezone: 'UTC', notify: false, active: true, webhookEnabled: true } },
+    ...(c.model ? [{ path: 'bots/update', as: 'model', input: { botId: '$bot.id', modelProvider: c.model.provider, modelId: c.model.id } }] : []),
   ]);
   const st = { name: c.name, botId: made.bot.id, routineId: made.routine.id, address: made.mail.address, spaceId: c.spaceId, ownerUserId: c.ownerUserId, pushed: sha(text), createdAt: new Date().toISOString() };
   st.pushedMd5 = sql(`select md5(instructions) from bots where id='${made.bot.id}';`);
-  saveState(c.name, st); say(`bot ${st.botId}, address ${st.address}, routine ${st.routineId}`);
+  saveState(c.name, st);
+  // Creating a bot starts a first run by itself, and a computer cannot be switched while the bot runs: stop it, then switch.
+  if (c.computer === 'dedicated') {
+    let done = false;
+    for (let i = 0; i < 8 && !done; i++) {
+      const r = rpc(c, [{ path: 'threads/stop', as: 'stop', input: { botId: st.botId }, optional: true }, { path: 'bots/setComputer', as: 'computer', input: { botId: st.botId, mode: 'dedicated' }, optional: true }]);
+      done = !r.computer?.error; if (!done) await new Promise((res) => setTimeout(res, 5000));
+    }
+    if (!done) die('could not give the bot its own computer (it kept running); the bot exists: fix by hand or remove it');
+  }
+  say(`bot ${st.botId}, address ${st.address}, routine ${st.routineId}, computer ${c.computer}, model ${c.model ? c.model.id : 'instance default'}`);
   if (c.unattended) say(`approval settings: ${approvals(c)} change(s)`);
   webhookKey(st.botId)(c.name); say('wake hook: key stored');
   execFileSync('node', [`${REPO}/scripts/rakazo-mail-bridge.mjs`, 'sync'], { stdio: 'pipe', timeout: 60000 }); say('mail rule: synced (a new rule takes a few minutes before mail is accepted)');
   if (c.mail) { mailKey(c); say(`mail key: live${c.mail.sending ? ', sending grant deployed' : ' (no sending grant)'}`); }
   if (c.parallelUsdPerDay > 0) { toolsKey(c); say(`research key: live, $${c.parallelUsdPerDay} a day`); }
-  const box = install(c); say(box ? `tools installed in ${box}:/home/rakazo/${c.name}` : 'the space has no computer yet: run `install` after the first run');
+  const box = install(c, true); say(box ? `tools installed in ${box}/${c.name}` : 'the bot has no computer row yet: run `install` after its first run');
 }
 
 function pushInstructions(file, force) {
@@ -180,20 +208,20 @@ async function check(name) {
     if (row !== last) { say(`run: ${row || 'not started yet'}`); last = row; }
     if (row.endsWith('|t')) break;
   }
-  const box = sql(`select "homeKey" from computers where "spaceId"='${st.spaceId}' and "userId"='${st.ownerUserId}' and scope='team' limit 1;`);
-  try { say('log.md, last lines:\n' + remote(`docker cp rakazo-bot-${box}:/home/rakazo/${name}/log.md - | tar -xOf - | tail -5`)); } catch { say('no log.md in the bot folder'); }
+  try { say('log.md, last lines:\n' + remote(`sudo tail -5 ${HOMES}/${homeKeyOf(st.botId)}/${name}/log.md`)); } catch { say('no log.md in the bot folder'); }
 }
 
-function remove(name) {
+function remove(name, forGood) {
   const st = stateOf(name) ?? die('no state file for this agent'); const c = { name, spaceId: st.spaceId, ownerUserId: st.ownerUserId };
-  rpc(c, [{ path: 'bots/archive', as: 'a', input: { botId: st.botId } }]); say('bot archived');
+  const home = homeKeyOf(st.botId);
+  rpc(c, [{ path: 'bots/archive', as: 'a', input: { botId: st.botId } }, ...(forGood ? [{ path: 'bots/remove', as: 'r', input: { botId: st.botId, deleteMemories: true } }] : [])]); say(forGood ? 'bot deleted for good' : 'bot archived');
   const wf = `${S}/rakazo-webhooks.json`; const w = JSON.parse(fs.readFileSync(wf, 'utf8')); delete w[name]; writeSecret(wf, JSON.stringify(w, null, 1));
   const kf = `${S}/agent-mail-keys.json`; const keys = JSON.parse(fs.readFileSync(kf, 'utf8')); let had = false;
   for (const [h, v] of Object.entries(keys)) if (v.agent === name) { delete keys[h]; had = true; }
   const granted = new RegExp(`"${name}":`).test(fs.readFileSync(`${REPO}/services/email-worker/wrangler.toml`, 'utf8').match(/^AGENT_SENDING = .*$/m)?.[0] ?? '');
   if (had || granted) { writeSecret(kf, JSON.stringify(keys)); pushWorker(c, null, granted); } fs.rmSync(`${S}/${name}-mail.env`, { force: true }); say('mail key removed');
   toolsKey(c, true); say('research key removed');
-  return cfRule(name).then((n) => { say(`mail rule: ${n}`); fs.renameSync(`${STATE}/${name}.json`, `${STATE}/${name}.removed-${Date.now()}.json`); say(`left in place: the folder ~/${name} on the space's computer`); });
+  return cfRule(name).then((n) => { say(`mail rule: ${n}`); fs.renameSync(`${STATE}/${name}.json`, `${STATE}/${name}.removed-${Date.now()}.json`); say(`left in place: the folder ${HOMES}/${home ?? '<home>'}/${name} on ${HOST}`); });
 }
 
 async function cfRule(name) {
@@ -204,10 +232,10 @@ async function cfRule(name) {
   const d = await fetch(`${API}/zones/${zone}/email/routing/rules/${rule.id ?? rule.tag}`, { method: 'DELETE', headers: H }); return d.ok ? 'deleted' : `delete refused ${d.status}`;
 }
 
-const [cmd, arg, flag] = process.argv.slice(2);
+const [cmd, arg, flag, flag2] = process.argv.slice(2);
 if (cmd === 'create' && arg) await create(arg);
-else if (cmd === 'install' && arg) { const c = loadConfig(arg); say(install(c) ? 'installed' : 'the space has no computer yet'); }
+else if (cmd === 'install' && arg) { const c = loadConfig(arg); say(install(c) ? 'installed' : 'the bot has no computer row yet'); }
 else if (cmd === 'instructions' && arg) pushInstructions(arg, flag === '--force');
 else if (cmd === 'check' && arg) await check(arg);
-else if (cmd === 'remove' && arg && flag === '--confirm') await remove(arg);
-else { console.error('commands: create <config> | install <config> | instructions <config> [--force] | check <name> | remove <name> --confirm'); process.exit(2); }
+else if (cmd === 'remove' && arg && flag === '--confirm') await remove(arg, flag2 === '--delete');
+else { console.error('commands: create <config> | install <config> | instructions <config> [--force] | check <name> | remove <name> --confirm [--delete]'); process.exit(2); }

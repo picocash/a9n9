@@ -45,7 +45,8 @@ The goal for a run is 5 new contacts. The floor is 1. A run that ends with 0 is 
 4. Send follow-ups that are due.
 5. Stop rule. You may end a run with 0 contacts only after ALL of this: at least 8 rounds, at least 40 postings opened, and at least 25 minutes of work. Then say exactly that in your report: rounds, postings opened, and the three most common reasons postings failed.
 6. Never lower the vetting bar to reach the number. More searching is the answer, never a weaker match.
-7. Write playbook.md (anything learned) and log.md.
+7. Close browser tabs after a task is complete. When a posting is vetted or a form is sent, close its tab. Before the run ends, close every tab you opened, so the next run starts with a clean browser and the computer's memory is free.
+8. Write playbook.md (anything learned) and log.md.
 
 # Vetting: can an agent do this job today?
 Open the posting itself. Do not trust a search excerpt or the summary in leads.json.

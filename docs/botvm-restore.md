@@ -33,7 +33,7 @@ Versions are pinned in `.env` (`RAKAZO_IMAGE_TAG`, `RAKAZO_COMPUTER_IMAGE_TAG`, 
 1. Run `scripts/botvm-backup.sh` and confirm the "ok" line.
 2. Pick the new `sha-<commit>` tag that exists for both `app` and `computer` images; `docker pull` both.
 3. Copy `.env` to `.env.bak-<date>`, change the two tags, then `... up -d --wait` between a bot's hourly runs.
-4. Prove it: `scripts/rakazo-agent.mjs create rakazo/agents/agent-test.json` needs a new test name each time (a removed bot's address name stays reserved), then `check`, then `remove`.
+4. Prove it: `scripts/rakazo-agent.mjs create rakazo/agents/tpl-check.json` after giving it a new name (a removed bot's address name stays reserved), then `check`, then `remove`.
 5. To go back: restore `.env.bak-<date>` and `... up -d --wait`. If the new version migrated the database, restore `db.dump` too.
 
 ## Settings changed on 2026-12-01
