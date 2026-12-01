@@ -1,0 +1,12 @@
+{
+  "name": "agent-test",
+  "description": "Throwaway bot that proves the rakazo-agent template: reads its mail, makes one research call, writes a log. Safe to remove.",
+  "owner": "Arun",
+  "ownerUserId": "DncLXuwqTcbfcVATiT74ezwq5MNktIl0",
+  "spaceId": "4d91ea01-fb37-4b4a-9af7-4c49b39dd151",
+  "job": "agent-test.job.md",
+  "routine": { "name": "Template self-test", "cron": "41 * * * *" },
+  "mail": { "sending": null },
+  "parallelUsdPerDay": 0.25,
+  "unattended": true
+}
