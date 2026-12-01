@@ -4,6 +4,7 @@
 //   GET  /desk/draft/<slug>                    current markdown
 //   POST /desk/image    {slug, beat, object}   comic header panel in the house style (cap 5/day), attached to the draft
 //   POST /desk/publish  {slug, substack?}      publish a draft now (cap 2/day); substack:true adds #substack
+//   POST /desk/substack {slug}                 add #substack to a post that is ALREADY published (queues it for Arun's Substack import; does not count as a publish; 10 a day)
 //   GET  /desk/status                          recent posts, drafts, members, poll totals, today's usage
 //   POST /desk/letter   {markdown}             create/update the weekly newsletter (email-only draft, tag #newsletter)
 //   POST /desk/letter/schedule {slug}          schedule it to every member for the next Friday 12:00 America/New_York (once a week)
@@ -83,6 +84,16 @@ async function publish(slug, substack) {
   const [st, j] = await admin('PUT', `/posts/${p.id}/`, { posts: [{ status: 'published', published_at: new Date().toISOString(), tags, updated_at: p.updated_at }] });
   log({ kind: 'publish', ok: st < 300, slug, substack: !!substack }); return st < 300 ? [200, { ok: true, url: j.posts[0].url }] : [500, { error: 'ghost refused', detail: JSON.stringify(j).slice(0, 300) }];
 }
+// Tag an already-published post for the Substack import. Changes nothing else: not the text, the date, the status or the other tags.
+async function substack(slug) {
+  if (usage('substack') >= 10) return [429, { error: 'substack tag cap reached (10/day)' }];
+  const [, cur] = await admin('GET', `/posts/slug/${slug}/?include=tags`); const p = cur.posts?.[0];
+  if (!p) return [404, { error: 'no such post' }];
+  if (p.status !== 'published') return [409, { error: `post is ${p.status}: use desk publish <slug> --substack` }];
+  if (p.tags.some((t) => t.name === '#substack')) return [200, { ok: true, already: true, url: p.url }];
+  const [st, j] = await admin('PUT', `/posts/${p.id}/`, { posts: [{ tags: [...p.tags.map((t) => ({ id: t.id })), { name: '#substack' }], updated_at: p.updated_at }] });
+  log({ kind: 'substack', ok: st < 300, slug }); return st < 300 ? [200, { ok: true, url: j.posts[0].url }] : [500, { error: 'ghost refused', detail: JSON.stringify(j).slice(0, 300) }];
+}
 // Weekly newsletter: email-only post, sent by Ghost to all members at Friday noon Eastern.
 function nextFridayNoonET(from = new Date()) {
   const fmt = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', hourCycle: 'h23' });
@@ -148,6 +159,7 @@ http.createServer((req, res) => {
       else if (req.method === 'GET' && u.startsWith('/desk/draft/')) { const s = u.slice(12).replace(/[^a-z0-9-]/g, ''); const f = fs.readdirSync(D).find((x) => x.replace(/^\d+-/, '') === `${s}.md`); r = f ? [200, { slug: s, markdown: fs.readFileSync(`${D}/${f}`, 'utf8') }] : [404, { error: 'not found' }]; }
       else if (req.method === 'POST' && u === '/desk/image') r = await image(String(j.slug || ''), j.beat || '', j.object || 'one analog object');
       else if (req.method === 'POST' && u === '/desk/publish') r = await publish(String(j.slug || ''), !!j.substack);
+      else if (req.method === 'POST' && u === '/desk/substack') r = await substack(String(j.slug || '').replace(/[^a-z0-9-]/g, ''));
       else if (req.method === 'GET' && u === '/desk/status') r = await status();
       else if (req.method === 'POST' && u === '/desk/letter') r = await letter(String(j.markdown || ''));
       else if (req.method === 'POST' && u === '/desk/letter/schedule') r = await scheduleLetter(String(j.slug || ''));
