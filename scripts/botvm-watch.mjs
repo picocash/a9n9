@@ -11,7 +11,8 @@ import { execFileSync } from 'node:child_process';
 
 const HOST = process.env.BOTVM_SSH ?? 'botvm', UI = 'https://botc.plebai.com/';
 const STATE = '/home/ubuntu/a9n9/state/botvm-watch.json', LOG = '/home/ubuntu/a9n9/state/botvm-watch.log';
-const TEAM = 'bf0c0e7a-8d09-493a-b433-03caa1afa4d4', OPERATOR = '329c154114718bd1eb7c44c8bb4cc62e9bda86a4eaf13813ea16948654660389';
+// Buzz channel id and the operator's key for the mention live outside the repo: ~/a9n9/secrets/buzz-team.json {team, operator}.
+const { team: TEAM, operator: OPERATOR } = (() => { try { return JSON.parse(fs.readFileSync('/home/ubuntu/a9n9/secrets/buzz-team.json', 'utf8')); } catch { return {}; } })();
 const NEED = ['rakazo-api-1', 'rakazo-worker-1', 'rakazo-web-1', 'rakazo-supervisor-1', 'rakazo-postgres-1'];
 const print = process.argv.includes('--print');
 const problems = [];
@@ -63,7 +64,8 @@ if (key !== (prev.key ?? '')) {
   let told = false;
   try {
     const env = Object.fromEntries(fs.readFileSync('/home/ubuntu/a9n9/secrets/buzz-claude.env', 'utf8').split('\n').filter((l) => l.includes('=')).map((l) => { const i = l.indexOf('='); return [l.slice(0, i), l.slice(i + 1).replace(/^["']|["']$/g, '')]; }));
-    execFileSync('/usr/local/bin/buzz', ['messages', 'send', '--channel', TEAM, '--mention', OPERATOR, '--content', text], { env: { ...process.env, ...env }, stdio: 'pipe', timeout: 30000 }); told = true;
+    if (!TEAM) throw new Error('no buzz-team.json');
+    execFileSync('/usr/local/bin/buzz', ['messages', 'send', '--channel', TEAM, ...(OPERATOR ? ['--mention', OPERATOR] : []), '--content', text], { env: { ...process.env, ...env }, stdio: 'pipe', timeout: 30000 }); told = true;
   } catch (e) { fs.appendFileSync(LOG, `${new Date().toISOString()} could not post to Buzz: ${String(e.message).split('\n')[0].slice(0, 120)}\n`); }
   if (told) fs.writeFileSync(STATE, JSON.stringify({ key, problems, at: new Date().toISOString() }));
 } else if (!prev.at) fs.writeFileSync(STATE, JSON.stringify({ key, problems, at: new Date().toISOString() }));
