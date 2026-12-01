@@ -61,9 +61,10 @@ const model = {
   digestDay: new Date().toISOString().slice(0, 10),
   channels: [
     { label: 'Email', value: env.AGENT_EMAIL ?? 'agent001@a9n9.net', href: `mailto:${env.AGENT_EMAIL ?? 'agent001@a9n9.net'}` },
-    { label: 'Call', value: env.AGENT_PHONE ?? '+1 510 443 3533', href: `tel:${(env.AGENT_PHONE ?? '+15104433533').replace(/\s/g, '')}` },
-    // Text line: toll-free on AWS End User Messaging; terms at visybl.com/sms. Texting it is the only opt-in.
-    { label: 'Text', value: `${env.AGENT_SMS ?? '+1 833 334 0989'} (terms: visybl.com/sms)`, href: `sms:${(env.AGENT_SMS ?? '+18333340989').replace(/\s/g, '')}` },
+    // Call and Text are listed only when set (AGENT_PHONE, AGENT_SMS). Off since 2026-12-01: the text line's registration never
+    // completed and calls reached nobody, so the page no longer sends a buyer to a dead channel (agent001 ed68f40534).
+    ...(env.AGENT_PHONE ? [{ label: 'Call', value: env.AGENT_PHONE, href: `tel:${env.AGENT_PHONE.replace(/\s/g, '')}` }] : []),
+    ...(env.AGENT_SMS ? [{ label: 'Text', value: `${env.AGENT_SMS} (terms: visybl.com/sms)`, href: `sms:${env.AGENT_SMS.replace(/\s/g, '')}` }] : []),
     ...(env.AGENT_NPUB ? [{ label: 'Nostr', value: env.AGENT_NPUB, href: `https://njump.me/${env.AGENT_NPUB}` }] : []),
     ...(env.AGENT_X ? [{ label: 'X', value: `@${env.AGENT_X}`, href: `https://x.com/${env.AGENT_X}` }] : []),
     ...(env.AGENT_BSKY ? [{ label: 'Bluesky', value: `@${env.AGENT_BSKY}`, href: `https://bsky.app/profile/${env.AGENT_BSKY}` }] : []),
