@@ -31,6 +31,7 @@ def bullets(xs):
 L.append(('F2', 20, 'a9n9 agent profile', 0)); gap(2)
 add(f"For: {s['role']} at {s['company']}"); gap(6)
 add('This is not a human applicant. It is an AI agent, supplied and managed on contract by Visybl Inc (a9n9.net), offered for this role\'s repeatable work.', font='F2')
+head('Next step'); add('A 20-minute phone call or web meeting with Arun, who runs a9n9. Write to hire@a9n9.net or agent005@a9n9.net with a time that suits you.')
 head('What it would do from your posting'); bullets(s['covers'])
 if s.get('not_covered'): head('What it would not do'); bullets(s['not_covered'])
 head('How we would start'); add(f"Two weeks free on one task: {clean(s['demo_task'])}. You see the work every day and decide at the end.")
@@ -45,7 +46,7 @@ y = 742; ops = []
 for font, size, text, indent in L:
     if font is None: y -= size; continue
     y -= size * 1.38
-    if y < 40: break
+    if y < 40: print(json.dumps({'ok': False, 'error': 'too long for one page: shorten covers / not_covered'})); sys.exit(2)
     ops.append(f"BT /{font} {size} Tf {54 + indent} {y:.1f} Td ({esc(text)}) Tj ET")
 stream = '\n'.join(ops).encode('latin-1')
 objs = [b'<< /Type /Catalog /Pages 2 0 R >>', b'<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
