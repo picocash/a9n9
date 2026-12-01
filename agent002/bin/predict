@@ -7,7 +7,7 @@
 //                       when the prediction was filed in the last 72 hours, its date is 3 or more days away, and the host's own reading has not
 //                       moved from the baseline. A voided prediction leaves the open list, is not scored, and stays on record with your reason.
 //   predict metrics     what can be predicted
-// Rules in code: 2 to 30 days ahead; at most 12 new a day and 25 open; the host takes the baseline when it files the prediction and
+// Rules in code: 2 to 30 days ahead; at most 12 new a day and 40 open; the host takes the baseline when it files the prediction and
 // the final reading on the date, so neither number comes from you. devto-edit and github push refuse a subject with no prediction
 // in the last 7 days, and devto-post / github create refuse while one of your articles or repos has never had one.
 import fs from 'node:fs';
@@ -52,7 +52,7 @@ if (!because || because.length < 15) fail("--because: say why you expect it (at 
 const l = ledger(); const t = today();
 if ([...l.queued, ...l.open, ...l.settled, ...l.rejected, ...l.voided].filter((p) => (p.filedAt ?? '').startsWith(t)).length >= 12) fail('12 predictions a day; predict the changes that matter', 4);
 // Predictions on goals no longer in goals.json (a parked job) still settle and still count in calibration, but not toward the cap.
-if ([...l.open, ...l.queued].filter((p) => !p.goal || goalIds.includes(p.goal)).length >= 25) fail('25 open predictions on your current goals; wait for some to settle', 4);
+if ([...l.open, ...l.queued].filter((p) => !p.goal || goalIds.includes(p.goal)).length >= 40) fail('40 open predictions on your current goals; wait for some to settle', 4);
 fs.mkdirSync(INBOX, { recursive: true });
 const id = `${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
 const p = { id, filedAt: new Date().toISOString(), goal, metric, subject: String(subject), atLeast, by, chance, change: change.slice(0, 400), because: because.slice(0, 600) };
