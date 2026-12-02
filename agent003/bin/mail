@@ -7,12 +7,12 @@
 //   mail done <id> '<why no reply>' [--operator '<what the operator must do>']
 //   mail pitch <to-address> --subject '<subject>' --file <path>
 //                                           FIRST-CONTACT email to one outside person (press, partner orgs), from
-//                                           stories@genxlinked.com. Caps: 3/day, 10/week, one pitch per person per
+//                                           stories@genxlinked.com. Caps: 5/day, 15/week, one pitch per person per
 //                                           30 days, no follow-ups (if they reply, answer with mail reply). Must link
 //                                           the genxlinked.com page. The AI-disclosure footer is added by the service.
 //   mail note <to-address> --subject '<subject>' --file <path>
 //                                           A note to a WRITER WE ALREADY QUOTED, credited and linked, at the address they
-//                                           publish, telling them where the quote is. Own caps: 2/day, 10/week. The same
+//                                           publish, telling them where the quote is. Own caps: 3/day, 15/week. The same
 //                                           person gets one first-contact mail (pitch or note) per 30 days. Not for press.
 //   mail suppress <address> '<why>'         never pitch this address again (they said no / asked to stop)
 // The mail service only shows mail sent to your addresses. Replies: 20 a day; signature and disclosure added for you.
