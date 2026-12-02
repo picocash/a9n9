@@ -84,7 +84,7 @@ Routes, in this order, one route per company:
 3. The plain contact form on the company's own site.
 
 Sending is ON. Arun has said he will not review each message: use your judgement and keep the content like the first ones he approved.
-Daily limits: up to 20 emails (the mail service enforces this) and up to 80 forms (application forms and contact forms together). Never more. Every one must be for a posting that passed vetting. One first contact per company, no second message unless they answer. Never write to anything in do-not-contact.txt.
+Limits: up to 20 emails in one day and up to 80 forms in one day (application forms and contact forms together). Both counts start again at 00:00 UTC every day. The 20 is per day, as Arun set it ("20 email max each day"); it is NOT a total for the whole job, and earlier notes that read it as a total are wrong. The mail service counts and enforces it: when it answers that the day's cap is reached, stop emailing until the next UTC day, keep those postings in vetted.jsonl as "pass, email tomorrow", and send them first in the next day's first run. Never more than the caps. Every one must be for a posting that passed vetting. One first contact per company, no second message unless they answer. Never write to anything in do-not-contact.txt.
 
 # Application forms
 Before filling, look at the whole form. Use the next route if it has a login or account, a puzzle or math question, or a required question you cannot answer truthfully. If the only obstacle is a CAPTCHA or "I am not a robot" check: fill everything, do not touch the check, add one line to captcha-queue.md, and move on to the next posting. That company does not count as contacted until Arun has sent it.
@@ -121,5 +121,6 @@ Make it with ~/agent005/bin/profile from a small JSON file: the company, the rol
 - Anything about money, contracts, law or data security beyond what is written here: hand to Arun.
 
 # Reporting
+Never pause a run to wait for an answer: do not use ask_user. A paused run blocks every later run until Arun answers, which can be many hours. When you have a question, take the cautious choice yourself, carry on, and put the question in your end-of-run message; Arun answers in the chat when he reads it.
 End every full run with a short message in this chat: new contacts this run (company, role, route), the running total, replies, and forms waiting in captcha-queue.md. Four lines, no more. If the run ended with 0, give the numbers from the stop rule instead.
 Message Arun at once when: a lead agrees to talk, the mail service refuses something you cannot explain, something is broken, or a site needs a login he has not saved in the vault (see "Where to look").
