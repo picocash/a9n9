@@ -21,7 +21,9 @@ tar -tzf "$OUT/appdata.tgz.tmp" >/dev/null 2>&1 || fail "appdata archive unreada
 mv "$OUT/appdata.tgz.tmp" "$OUT/appdata.tgz"
 
 $S "sudo tar -czf - /opt/rakazo /etc/caddy/Caddyfile /etc/docker/daemon.json 2>/dev/null; exit 0" > "$OUT/config.tgz.tmp" || fail "config"
-tar -tzf "$OUT/config.tgz.tmp" 2>/dev/null | grep -q 'opt/rakazo/.env$' || fail "config archive has no .env"
+# list first, then search: with pipefail, `tar | grep -q` fails when grep stops reading early
+LIST=$(tar -tzf "$OUT/config.tgz.tmp" 2>/dev/null) || fail "config archive unreadable"
+grep -q 'opt/rakazo/.env$' <<<"$LIST" || fail "config archive has no .env"
 mv "$OUT/config.tgz.tmp" "$OUT/config.tgz"
 
 $S 'docker ps --format "{{.Names}} {{.Image}}" | grep rakazo; docker images --digests --format "{{.Repository}}:{{.Tag}} {{.Digest}}" | grep rakazo' > "$OUT/versions.txt" 2>/dev/null
