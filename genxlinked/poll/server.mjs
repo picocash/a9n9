@@ -43,6 +43,7 @@ async function join(ip, email, name) {
   if (!found.members?.length) {
     const [st, j] = await admin('POST', '/members/', { members: [{ email, ...(name ? { name } : {}), newsletters: [], labels: [{ name: 'joined-with-code' }] }] });
     if (st >= 300) return [400, { error: 'Could not start your sign-up. Try again.' }];
+    step('member_new');
   }
   return [200, { ok: true }];
 }
@@ -67,8 +68,22 @@ const view = (id) => { const p = db.polls[id] || { counts: [] }; return { id, co
 // so a reload counts again: this measures interest, not people. Files /data/hits/<day>.jsonl, kept 90 days.
 // GET /gxl-api/stats?days=N answers only internal callers (no Cloudflare header): the desk and the operator.
 const HITS = `${DIR}/hits`; try { fs.mkdirSync(HITS, { recursive: true }); } catch {}
-const hitRate = new Map(); setInterval(() => hitRate.clear(), 600e3).unref();
+// Join funnel: how many times each step happened, counted on the server only. A line is {t, s}: no address, no IP, no id.
+//   open = the join box asked for its settings (it does that when it opens); join_ok / join_bad / join_limited = what
+//   /gxl-api/join answered; member_new = it created a member; google_ok / google_fail = Continue with Google.
+// The code steps happen between the browser and Ghost; scripts/join-steps.sh counts them from Ghost's own request log
+// into /data/funnel/ghost-steps.json ({day: {code_sent, code_ok, subscribed}}).
 const BOT = /bot|crawl|spider|slurp|preview|headless|python|curl|wget|facebookexternalhit|embedly|monitor/i;
+const FUNNEL = `${DIR}/funnel`; try { fs.mkdirSync(FUNNEL, { recursive: true }); } catch {}
+function step(s, req) { if (req && BOT.test(req.headers['user-agent'] || '')) return; const t = new Date().toISOString(); fs.appendFile(`${FUNNEL}/${t.slice(0, 10)}.jsonl`, JSON.stringify({ t, s }) + '\n', () => {}); }
+function funnel(days) {
+  const since = new Date(Date.now() - days * 86400e3).toISOString().slice(0, 10), byDay = {}, total = {};
+  const add = (d, k, n) => { (byDay[d] ||= {})[k] = (byDay[d][k] || 0) + n; total[k] = (total[k] || 0) + n; };
+  try { for (const f of fs.readdirSync(FUNNEL).filter((x) => /^\d{4}-\d\d-\d\d\.jsonl$/.test(x) && x.slice(0, 10) >= since)) for (const l of fs.readFileSync(`${FUNNEL}/${f}`, 'utf8').split('\n')) { if (!l) continue; try { add(f.slice(0, 10), JSON.parse(l).s, 1); } catch {} } } catch {}
+  try { const g = JSON.parse(fs.readFileSync(`${FUNNEL}/ghost-steps.json`, 'utf8')); for (const [d, v] of Object.entries(g)) if (d >= since) for (const [k, n] of Object.entries(v)) add(d, k, Number(n) || 0); } catch {}
+  return { total, byDay, steps: 'open -> join_ok (member_new if first time) -> code_sent -> code_ok -> subscribed; google_ok is the other way in', note: 'server-side counts, no visitor data; open and join_* count from 2026-12-03, the code steps from Ghost\'s log' };
+}
+const hitRate = new Map(); setInterval(() => hitRate.clear(), 600e3).unref();
 function hit(req, j) {
   const ip = String(req.headers['cf-connecting-ip'] || req.socket.remoteAddress || ''); const n = (hitRate.get(ip) || 0) + 1; hitRate.set(ip, n); if (n > 120) return;
   const p = String(j.p || ''), r = String(j.r || '').toLowerCase(), tag = String(j.t || '').toLowerCase();
@@ -87,7 +102,7 @@ function stats(days) {
     if (e.bot || e.tag === 'selftest') { out.bots++; continue; } if (e.mem) { out.members++; continue; }
     out.visits++; inc(out.byPath, e.p); if (e.tag) inc(out.byTag, e.tag); if (e.r) inc(out.byRef, e.r); if (e.c) inc(out.byCountry, e.c); }
   const top = (o, n) => Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, n));
-  return { ...out, byTag: top(out.byTag, 30), byRef: top(out.byRef, 30), byCountry: top(out.byCountry, 20), byPath: top(out.byPath, 30), note: 'visits = non-member, non-bot page loads; a reload counts again' };
+  return { ...out, byTag: top(out.byTag, 30), byRef: top(out.byRef, 30), byCountry: top(out.byCountry, 20), byPath: top(out.byPath, 30), join: funnel(days), note: 'visits = non-member, non-bot page loads; a reload counts again' };
 }
 http.createServer((req, res) => {
   if (req.method === 'POST' && req.url.split('?')[0] === '/gxl-api/hit') {
@@ -104,18 +119,18 @@ http.createServer((req, res) => {
     try { const body = fs.readFileSync(`${DIR}/${f}`); res.writeHead(200, { 'content-type': 'application/rss+xml; charset=utf-8', 'cache-control': 'max-age=300' }); return res.end(body); }
     catch { res.writeHead(503); return res.end('feed not built yet'); }
   }
-  if (req.method === 'GET' && req.url.split('?')[0] === '/gxl-api/config') return send(res, 200, { googleClientId: GOOGLE_CLIENT_ID || null });
+  if (req.method === 'GET' && req.url.split('?')[0] === '/gxl-api/config') { step('open', req); return send(res, 200, { googleClientId: GOOGLE_CLIENT_ID || null }); }
   if (req.method === 'POST' && req.url.split('?')[0] === '/gxl-api/google') {
     const ip = String(req.headers['cf-connecting-ip'] || req.socket.remoteAddress || ''), now = Date.now(), h = joinHits.get('g:' + ip) || [0, now];
     if (now - h[1] > 3600e3) { h[0] = 0; h[1] = now; } h[0]++; joinHits.set('g:' + ip, h); if (h[0] > 20) return send(res, 429, { error: 'Too many tries.' });
     let body = ''; req.on('data', (c) => { body += c; if (body.length > 8000) req.destroy(); });
-    req.on('end', async () => { try { const j = JSON.parse(body || '{}'); const [st, out] = await google(j.credential); send(res, st, out); } catch (e) { send(res, 400, { error: 'Bad request' }); } });
+    req.on('end', async () => { try { const j = JSON.parse(body || '{}'); const [st, out] = await google(j.credential); step(st === 200 ? 'google_ok' : 'google_fail', req); send(res, st, out); } catch (e) { send(res, 400, { error: 'Bad request' }); } });
     return;
   }
   if (req.method === 'POST' && req.url.split('?')[0] === '/gxl-api/join') {
     const ip = String(req.headers['cf-connecting-ip'] || req.socket.remoteAddress || '');
     let body = ''; req.on('data', (c) => { body += c; if (body.length > 2000) req.destroy(); });
-    req.on('end', async () => { try { const j = JSON.parse(body || '{}'); const [st, out] = await join(ip, j.email, j.name); send(res, st, out); } catch (e) { send(res, 400, { error: 'Bad request' }); } });
+    req.on('end', async () => { try { const j = JSON.parse(body || '{}'); const [st, out] = await join(ip, j.email, j.name); step(st === 200 ? 'join_ok' : st === 429 ? 'join_limited' : 'join_bad', req); send(res, st, out); } catch (e) { send(res, 400, { error: 'Bad request' }); } });
     return;
   }
   const m = req.url.match(/^\/gxl-api\/poll\/([a-z0-9-]{3,64})\/?$/);

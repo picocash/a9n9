@@ -5,7 +5,7 @@
 //   POST /desk/image    {slug, beat, object}   comic header panel in the house style (cap 5/day), attached to the draft
 //   POST /desk/publish  {slug, substack?}      publish a draft now (cap 2/day); substack:true adds #substack
 //   POST /desk/substack {slug}                 add #substack to a post that is ALREADY published (queues it for Arun's Substack import; does not count as a publish; 10 a day)
-//   GET  /desk/status                          recent posts, drafts, members, poll totals, today's usage
+//   GET  /desk/status                          recent posts, drafts, members (and by kind), poll totals, visits with the join funnel (visits.join7d), today's usage
 //   POST /desk/letter   {markdown}             create/update the weekly newsletter (email-only draft, tag #newsletter)
 //   POST /desk/letter/schedule {slug}          schedule it to every member for the next Friday 12:00 America/New_York (once a week)
 // Never: settings, members, other staff, deleting posts, unpublishing. Everything is logged to /data/desk-log.jsonl.
@@ -139,15 +139,18 @@ async function scheduleLetter(slug) {
 // Site visits from the poll service's cookieless counter (non-member, non-bot page loads; a reload counts again).
 async function visitStats() { const get = async (d) => { try { const r = await fetch(`http://gxl-poll:2370/gxl-api/stats?days=${d}`, { signal: AbortSignal.timeout(5000) }); return r.ok ? await r.json() : null; } catch { return null; } };
   const [d1, d7] = await Promise.all([get(1), get(7)]); if (!d7) return null;
-  return { last24h: d1?.visits ?? null, last7d: d7.visits, byTag7d: d7.byTag, byRef7d: d7.byRef, byCountry7d: d7.byCountry, topPages7d: Object.fromEntries(Object.entries(d7.byPath).slice(0, 10)), note: d7.note + '; counting began 2026-11-20 22:50Z' }; }
+  return { last24h: d1?.visits ?? null, last7d: d7.visits, byTag7d: d7.byTag, byRef7d: d7.byRef, byCountry7d: d7.byCountry, topPages7d: Object.fromEntries(Object.entries(d7.byPath).slice(0, 10)), join7d: d7.join ?? null, note: d7.note + '; counting began 2026-11-20 22:50Z' }; }
 async function status() {
   const [, pub] = await admin('GET', '/posts/?limit=15&order=published_at%20desc&filter=status:published&fields=title,slug,published_at,url&include=tags');
   const [, dr] = await admin('GET', '/posts/?limit=15&filter=status:draft&fields=title,slug,updated_at,feature_image');
   const [, sc] = await admin('GET', '/posts/?limit=10&filter=status:scheduled&formats=plaintext&fields=title,slug,published_at,email_only,plaintext');
   const [, mem] = await admin('GET', '/members/?limit=1');
+  // Members by kind (counts only): total includes people who started the code sign-up and never finished it (unsubscribed).
+  const count = async (f) => (await admin('GET', `/members/?limit=1&filter=${encodeURIComponent(f)}`))[1]?.meta?.pagination?.total ?? null;
+  const memberKinds = { subscribed: await count('subscribed:true'), startedWithCode: await count('label:joined-with-code'), joinedWithGoogle: await count('label:joined-with-google') };
   let polls = {}; try { polls = JSON.parse(fs.readFileSync('/poll-data/polls.json', 'utf8')).polls; } catch {}
   const pollTotals = Object.fromEntries(Object.entries(polls).map(([k, v]) => [k, (v.counts || []).reduce((a, b) => a + b, 0)]));
-  return [200, { published: (pub.posts || []).map((p) => ({ title: p.title, slug: p.slug, date: p.published_at?.slice(0, 10), substack: p.tags?.some((t) => t.name === '#substack') })), drafts: (dr.posts || []).map((p) => ({ title: p.title, slug: p.slug, image: !!p.feature_image })), scheduled: (sc.posts || []).map((p) => ({ title: p.title, slug: p.slug, sendsAt: p.published_at, emailOnly: p.email_only, text: (p.plaintext || '').slice(0, 4000) })), members: mem.meta?.pagination?.total ?? null, visits: await visitStats(), pollVotes: pollTotals, today: { published: usage('publish'), images: usage('image'), caps: { publish: CAP_PUB, image: CAP_IMG } } }];
+  return [200, { published: (pub.posts || []).map((p) => ({ title: p.title, slug: p.slug, date: p.published_at?.slice(0, 10), substack: p.tags?.some((t) => t.name === '#substack') })), drafts: (dr.posts || []).map((p) => ({ title: p.title, slug: p.slug, image: !!p.feature_image })), scheduled: (sc.posts || []).map((p) => ({ title: p.title, slug: p.slug, sendsAt: p.published_at, emailOnly: p.email_only, text: (p.plaintext || '').slice(0, 4000) })), members: mem.meta?.pagination?.total ?? null, memberKinds, visits: await visitStats(), pollVotes: pollTotals, today: { published: usage('publish'), images: usage('image'), caps: { publish: CAP_PUB, image: CAP_IMG } } }];
 }
 http.createServer((req, res) => {
   if ((req.headers.authorization || '') !== `Bearer ${TOKEN}` || !TOKEN) return send(res, 401, { error: 'unauthorized' });
