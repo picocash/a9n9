@@ -61,6 +61,7 @@ export function gameStats(dataDir = GAME_DATA, { any = process.env.GAME_STATS_AN
     if (!e.sid && (any || e.c)) { if (e.e === 'popen') sharePage[e.bot ? 'openedByBots' : 'opened'] += 1; else if (e.e === 'land' && e.src === 'share' && e.dare && !e.bot) sharePage.cookPressed += 1; }
     if (!e.sid || typeof e.e !== 'string') continue; let s = sessions.get(e.sid); if (!s) sessions.set(e.sid, s = { src: '', c: null, view: 0, fresh: 0, start: 0, plated: 0, share: 0, claim: 0, heard: '' });
     if (ROUND.has(e.e)) (s.ev ??= []).push(e);
+    if (e.e === 'rail') (s.rail ??= []).push([String(e.t).slice(0, 10), e.did, typeof e.game === 'string' && /^[a-z0-9-]{1,24}$/.test(e.game) ? e.game : 'other']);
     if (e.c) s.c = e.c; if (e.dev && !s.dev) s.dev = e.dev; if (e.e === 'view') { s.view = 1; if (s.tag == null) { s.tag = typeof e.src === 'string' && /^[a-z0-9-]{1,24}$/.test(e.src) ? e.src : ''; s.host = typeof e.ref === 'string' ? e.ref.toLowerCase().replace(/[^a-z0-9.-]/g, '').slice(0, 60) : ''; s.touch = e.touch === true; } if (e.visits === 1) s.fresh = 1; if (s.vt == null) { s.vt = Date.parse(e.t) || 0; s.vk = `${e.w}x${e.h}`; } if (typeof e.src === 'string' && /^[a-z0-9-]{1,24}$/.test(e.src)) s.src = e.src; else if (!s.src && typeof e.ref === 'string' && e.ref) { const h = refTag(e.ref); if (h) s.src = h; } }
     else if (e.e === 'start') { s.start = 1; const n = LV(e.level); ((s.lv ??= {})[n] ??= { started: 0, plated: 0 }).started += 1; } else if (e.e === 'plated' && e.official !== false) { s.plated += 1; const n = LV(e.level); ((s.lv ??= {})[n] ??= { started: 0, plated: 0 }).plated += 1; } else if (e.e === 'share') { s.share += 1; const v = typeof e.via === 'string' && /^[a-z]{1,12}$/.test(e.via) ? e.via : 'other'; (s.via ??= {})[v] = (s.via[v] ?? 0) + 1; } else if (e.e === 'claim' && e.step === 'pin' && e.ok) s.claim = 1;
     else if (e.e === 'heard' && typeof e.a === 'string' && /^[a-z]{1,8}$/.test(e.a)) s.heard = e.a; }
@@ -103,6 +104,12 @@ export function gameStats(dataDir = GAME_DATA, { any = process.env.GAME_STATS_AN
   const plateRecords = {}; try { for (const pf of fs.readdirSync(`${dataDir}/plates`)) { try { const p = JSON.parse(fs.readFileSync(`${dataDir}/plates/${pf}`, 'utf8')); if (!p.duel) continue; const R = (plateRecords[LV(p.level)] ??= { scored: 0, beats: 0, beatsFromUntrackedBrowsers: 0, bestPlayerTotal: 0 }); R.scored += 1; R.bestPlayerTotal = Math.max(R.bestPlayerTotal, Number(p.total) || 0); if (p.duel.win) { R.beats += 1; if (!p.sid) R.beatsFromUntrackedBrowsers += 1; } } catch {} } } catch {}
   for (const L of Object.values(funnel.byLevel)) for (const P of [L.pass.before, L.pass.sinceLive]) { P.medianScore = median(P.scores); delete P.scores; }
   funnel.untaggedReferrers = { days: 7, top: Object.fromEntries(Object.entries(refs).sort((a, b) => b[1].visits - a[1].visits).slice(0, 10)) }; funnel.depthBySource = depth;
-  return { files: files.length, firstDay: files[0]?.slice(0, 10) ?? null, lastDay: files.at(-1)?.slice(0, 10) ?? null, countedOnlyPublic: !any, by, sharePage, funnel, plateRecords };
+  // rail (agent002 d1d10e4903, logged from 2026-12-03 20:5xZ, game 368c522): the row of other daily games under the share box on the score
+  // screen. shown = score screens where the row appeared with at least one card; clicks = cards pressed. Players only: ?s=selftest left out.
+  // It never appears in embed mode or for a browser that sends Do Not Track, and those browsers log no play events at all.
+  const rail = { shown: 0, clicks: 0, clicksByGame: {}, byDay: {} };
+  for (const s of sessions.values()) { if (!s.rail || s.tag === 'selftest' || s.src === 'selftest') continue;
+    for (const [day, did, game] of s.rail) { const d = (rail.byDay[day] ??= { shown: 0, clicks: 0 }); if (did === 'shown') { rail.shown += 1; d.shown += 1; } else if (did === 'click') { rail.clicks += 1; d.clicks += 1; rail.clicksByGame[game] = (rail.clicksByGame[game] || 0) + 1; } } }
+  return { files: files.length, firstDay: files[0]?.slice(0, 10) ?? null, lastDay: files.at(-1)?.slice(0, 10) ?? null, countedOnlyPublic: !any, by, sharePage, rail, funnel, plateRecords };
 }
 if (import.meta.url === `file://${process.argv[1]}`) console.log(JSON.stringify(gameStats(), null, 1));
