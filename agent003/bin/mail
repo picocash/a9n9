@@ -14,6 +14,7 @@
 //                                           A note to a WRITER WE ALREADY QUOTED, credited and linked, at the address they
 //                                           publish, telling them where the quote is. Own caps: 4/day, 20/week. The same
 //                                           person gets one first-contact mail (pitch or note) per 30 days. Not for press.
+//   mail caps                               read-only: sent today / this week per bucket, slots free now, and when the next slot frees
 //   mail suppress <address> '<why>'         never pitch this address again (they said no / asked to stop)
 // The mail service only shows mail sent to your addresses. Replies: 20 a day; signature and disclosure added for you.
 import fs from 'node:fs';
@@ -57,6 +58,8 @@ if (cmd === 'list') {
   const j = await call('/v1/agent/pitch', { to: id, subject, text, ...(cmd === 'note' ? { kind: 'note' } : {}) });
   fs.appendFileSync(`${HOME}/state/mail.jsonl`, JSON.stringify({ at: new Date().toISOString(), kind: cmd, to: j.to, from: j.from, subject: j.subject, id: j.id }) + '\n');
   out(j);
+} else if (cmd === 'caps') {
+  out(await call('/v1/agent/caps'));
 } else if (cmd === 'suppress' && id && note) {
   const j = await call('/v1/agent/suppress', { to: id, note });
   fs.appendFileSync(`${HOME}/state/mail.jsonl`, JSON.stringify({ at: new Date().toISOString(), kind: 'suppress', to: id, note }) + '\n');
@@ -66,5 +69,5 @@ if (cmd === 'list') {
   fs.appendFileSync(`${HOME}/state/mail.jsonl`, JSON.stringify({ at: new Date().toISOString(), kind: 'done', id, note, operator: operator ?? null }) + '\n');
   out(j);
 } else {
-  out({ ok: false, error: "usage: mail list [--all] | mail read <id> | mail reply <id> --file <path> [--operator '<ask>'] | mail done <id> '<why>' [--operator '<ask>'] | mail pitch <to> --subject '<s>' --file <path> | mail note <to> --subject '<s>' --file <path> | mail suppress <address> '<why>'" }); process.exit(2);
+  out({ ok: false, error: "usage: mail list [--all] | mail caps | mail read <id> | mail reply <id> --file <path> [--operator '<ask>'] | mail done <id> '<why>' [--operator '<ask>'] | mail pitch <to> --subject '<s>' --file <path> | mail note <to> --subject '<s>' --file <path> | mail suppress <address> '<why>'" }); process.exit(2);
 }

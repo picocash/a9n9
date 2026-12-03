@@ -5,6 +5,7 @@
   mail read <id>                    one message
   mail send <to> '<subject>' <file> FIRST message to someone (only if your sending is switched on; daily cap; one per address per 30 days)
   mail reply <id> <file>            answer a message you received (goes to its sender, threaded)
+  mail caps                         read-only: emails sent today and this week, slots free now, and when the next one frees (UTC)
   mail done <id> '<note>'           mark a message handled without answering
   mail stop <address> '<note>'      never write to this address again (they said no)
 The service refuses what is not allowed and says why. Do not try another way to send a refused message.
@@ -36,6 +37,7 @@ def main():
     if not a or a[0] in ('-h', '--help', 'help'): print(__doc__); return 0
     c = a[0]
     if c == 'list': r = call('GET', '/v1/agent/mail')
+    elif c == 'caps': r = call('GET', '/v1/agent/caps')
     elif c == 'read' and len(a) == 2: r = call('GET', '/v1/agent/mail/' + a[1])
     elif c == 'send' and len(a) == 4: r = call('POST', '/v1/agent/pitch', {'to': a[1], 'subject': a[2], 'text': open(a[3]).read()})
     elif c == 'reply' and len(a) == 3: r = call('POST', f'/v1/agent/mail/{a[1]}/reply', {'text': open(a[2]).read()})

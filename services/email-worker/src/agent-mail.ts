@@ -78,6 +78,7 @@ export async function handleAgent(request: Request, env: AgentEnv, url: URL): Pr
     return json({ agent: g.agent, addresses: g.addresses, mail: results });
   }
 
+  if (p === '/v1/agent/caps' && request.method === 'GET') return caps(env, g);
   if ((p === '/v1/agent/pitch' || p === '/v1/agent/suppress') && request.method === 'POST') return pitch(request, env, g, p);
 
   const m = p.match(/^\/v1\/agent\/mail\/([0-9a-f-]{36})(?:\/(reply|done))?$/);
@@ -143,6 +144,30 @@ export async function handleAgent(request: Request, env: AgentEnv, url: URL): Pr
     }
   }
   return json({ error: 'not found' }, 404);
+}
+
+/**
+ * Read-only: where this agent stands against its sending caps right now (agent003 ask f32fb18372), so it can time a send and
+ * not find out by a 429. Same counting as pitch(): a day is the UTC calendar day, a week is the last 7 x 24 hours. nextFreeAt
+ * is when the bucket next has room: now, 00:00 UTC tomorrow (day cap), or 7 days after the send that has to roll off (week cap).
+ */
+async function caps(env: AgentEnv, g: Grant): Promise<Response> {
+  const s = sendingFor(env, g.agent), nowMs = Date.now(), now = new Date(nowMs).toISOString(), day = now.slice(0, 10);
+  const weekAgo = new Date(nowMs - 7 * 86400_000).toISOString();
+  const { results } = await env.MAIL_DB.prepare("SELECT kind, sent_at FROM outbound WHERE agent = ?1 AND mail_id IS NULL AND status = 'sent' AND sent_at >= ?2 ORDER BY sent_at").bind(g.agent, weekAgo).all<{ kind: string | null; sent_at: string }>();
+  const tomorrow = `${new Date(Date.parse(`${day}T00:00:00.000Z`) + 86400_000).toISOString().slice(0, 19)}Z`;
+  const bucket = (kind: string | null, perDay = 0, perWeek = perDay * 3) => {
+    if (!perDay) return { allowed: false };
+    const rows = (results ?? []).filter((r) => (r.kind ?? null) === kind), today = rows.filter((r) => r.sent_at >= day).length, week = rows.length;
+    const waits: string[] = [];
+    if (today >= perDay) waits.push(tomorrow);
+    if (week >= perWeek) waits.push(new Date(Date.parse(rows[week - perWeek]!.sent_at) + 7 * 86400_000).toISOString());
+    return { allowed: true, today, perDay, thisWeek: week, perWeek, freeNow: Math.max(0, Math.min(perDay - today, perWeek - week)), nextFreeAt: waits.length ? waits.sort().at(-1) : 'now', oldestThisWeek: rows[0]?.sent_at ?? null };
+  };
+  const replied = await env.MAIL_DB.prepare("SELECT COUNT(*) AS n FROM outbound WHERE agent = ?1 AND substr(sent_at, 1, 10) = ?2 AND status = 'sent'").bind(g.agent, day).first<{ n: number }>();
+  return json({ ok: true, agent: g.agent, at: now, dayResetsAt: tomorrow, pitch: bucket(null, s.pitchPerDay, s.pitchPerWeek), note: bucket('note', s.notePerDay, s.notePerWeek), followup: bucket('followup', s.followPerDay, s.followPerWeek),
+    allMailToday: { sent: replied?.n ?? 0, perDay: DAILY_REPLIES, note: 'the reply cap counts every mail this agent sent today' },
+    rule: 'a day is the UTC calendar day; a week is the last 7 x 24 hours; one first-contact mail per address per 30 days' });
 }
 
 const EMAIL_RE = /^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i;
