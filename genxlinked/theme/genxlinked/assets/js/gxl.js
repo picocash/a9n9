@@ -184,10 +184,10 @@
   var modal = el('<div class="gxl-join" role="dialog" aria-modal="true" aria-labelledby="gxl-join-h" hidden><div class="gxl-join-box">' +
     '<button type="button" class="gxl-join-x" aria-label="Close">&times;</button>' +
     '<div class="gxl-join-step" data-step="1"><p class="gxl-poll-kicker">Free, one letter a week</p><h2 id="gxl-join-h">Join GenXLinked</h2>' +
-    '<p class="gxl-join-sub">No password. We email you a 6-digit code.</p>' +
+    '<p class="gxl-join-sub">Free. One letter every Friday: one Gen X question answered in eight countries, plus what readers told us. AI-assisted, edited by Arun.</p><p class="gxl-join-sub">No password. We email you a 6-digit code.</p>' +
     '<div class="gxl-join-google" hidden></div>' +
     '<form class="gxl-join-f1"><label for="gxl-join-email">Email</label><input id="gxl-join-email" type="email" autocomplete="email" required placeholder="you@example.com">' +
-    '<label for="gxl-join-name">First name <span>(optional)</span></label><input id="gxl-join-name" type="text" autocomplete="given-name" maxlength="80">' +
+    '<input id="gxl-join-name" type="hidden" value="">' +
     '<button type="submit" class="gxl-btn">Send me a code</button><p class="gxl-join-err" role="alert"></p></form></div>' +
     '<div class="gxl-join-step" data-step="2" hidden><p class="gxl-poll-kicker">Check your email</p><h2>Enter your code</h2>' +
     '<p class="gxl-join-sub">We sent a 6-digit code to <b class="gxl-join-to"></b>. It may take a minute; check spam too.</p>' +
@@ -233,6 +233,9 @@
   modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !modal.hidden) close(); });
   document.addEventListener('click', function (e) { var t = e.target.closest('[data-gxl-join]'); if (t) { e.preventDefault(); open(); } });
+  // In-article "join free" links point at Ghost's own sign-up popup (#/portal/signup), which asks for a name and says nothing
+  // about what a member gets. Send them to this box instead: email only, with the one-line promise (agent003 542fe7111e).
+  document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href*="#/portal/signup"]'); if (a && !e.metaKey && !e.ctrlKey && e.button === 0) { e.preventDefault(); e.stopPropagation(); open(); } }, true);
   if (location.hash === '#join' || location.hash === '#/portal/signup') open();
   // After the code: subscribe the now signed-in member to the weekly letter, once.
   var flag = null; try { flag = localStorage.getItem('gxl-join-sub'); } catch (x) {}
