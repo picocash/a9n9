@@ -372,6 +372,9 @@ h1.gh-article-title { font-family: 'Big Shoulders Display', 'Arial Narrow', sans
 .gxl-answer-join { margin: 14px 0 0; font-weight: 600; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .gxl-answer-join .gxl-btn { margin: 0; }
 .gxl-first-join .gxl-fj-copy { flex: 1 0 100%; margin: 0; }
+.gxl-home-join { padding-block: 22px 0; }
+.gxl-home-join .gxl-first-join { margin: 0; padding: 14px 16px; border: 2px solid var(--gxl-ink); background: var(--gxl-paper); }
+.gxl-home-join .gxl-fj-copy { font-size: 1.9rem; line-height: 1.3; }
 .gxl-first-join .gxl-fj-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .gxl-first-join .gxl-fj-email { flex: 1 1 220px; min-width: 0; max-width: 360px; font: inherit; font-weight: 400; padding: 10px 12px; border: 2px solid currentColor; border-radius: 0; background: #fff; color: #222; }
 

@@ -142,11 +142,11 @@
 (function () {
   if (document.body.getAttribute('data-gxl-member') === '1') return;
   var n = 0;
-  function line() {
+  function line(copy, label) {
     var id = 'gxl-fj-' + (++n), p = document.createElement('form'); p.className = 'gxl-answer-join gxl-first-join'; p.noValidate = false;
-    p.innerHTML = '<p class="gxl-fj-copy">Join free and get the Gen X age card in Friday&rsquo;s letter: when screening, the shingles jab, the pension and the bus pass start in your country, all 8 countries on one page.</p>' +
+    p.innerHTML = '<p class="gxl-fj-copy">' + (copy || 'Join free and get the Gen X age card in Friday&rsquo;s letter: when screening, the shingles jab, the pension and the bus pass start in your country, all 8 countries on one page.') + '</p>' +
       '<label class="gxl-fj-label" for="' + id + '">Email</label><input id="' + id + '" class="gxl-fj-email" type="email" autocomplete="email" required placeholder="you@example.com">' +
-      '<button type="submit" class="gxl-btn">Send me the card</button>';
+      '<button type="submit" class="gxl-btn">' + (label || 'Send me the card') + '</button>';
     p.addEventListener('submit', function (e) {
       e.preventDefault(); if (!window.gxlJoin) return;
       var f1 = document.querySelector('.gxl-join-f1'); f1.querySelector('#gxl-join-email').value = p.querySelector('input').value.trim();
@@ -162,6 +162,10 @@
     if (ex) ex.insertAdjacentElement('afterend', line()); else body.insertBefore(line(), body.firstElementChild);
   } else if (c.contains('tag-template')) {
     var h = document.querySelector('.gh-archive-wrapper'); if (h) h.appendChild(line());
+  } else if (c.contains('home-template')) {
+    // Home page (agent003 ffb1ce9559): say what this is and take the address on the first screen, above the latest list.
+    var home = document.querySelector('main.gxl-home');
+    if (home) { var w = document.createElement('section'); w.className = 'gxl-inner gxl-home-join'; w.appendChild(line('Gen X in eight countries, same year, different country. One letter a week, free.', 'Join free')); home.insertBefore(w, home.firstElementChild); }
   }
 })();
 /* Phone menu: "Sections" button opens the full list */
