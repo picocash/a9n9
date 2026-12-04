@@ -12,6 +12,7 @@
 //                                           FIRST mail to an address a site itself publishes for submissions or contact
 //                                           (a mailto on its submit page). 2 a day, 6 a week, one per address per 30 days,
 //                                           never a second one unless they answer. Not for private people.
+//   mail caps                               read-only: sent today / this week per bucket (pitch = submit, followup), slots free now, next free time
 //   mail suppress <address> '<why>'         never write to this address again (they said no / asked to stop)
 // followup and submit go from privacy@beatthechefs.com, need 200-6000 characters with https://beatthechefs.com in the text,
 // are refused if they name the TV show, a network, a real chef or a newspaper, and get a fixed AI-disclosure footer you cannot
@@ -56,6 +57,8 @@ if (cmd === 'list') {
   const j = await call('/v1/agent/pitch', { to: id, subject, text: fs.readFileSync(file, 'utf8').trim(), ...(cmd === 'followup' ? { kind: 'followup' } : {}) });
   fs.appendFileSync(`${HOME}/state/mail.jsonl`, JSON.stringify({ at: new Date().toISOString(), kind: cmd, to: j.to, from: j.from, subject: j.subject, id: j.id }) + '\n');
   out(j);
+} else if (cmd === 'caps') {
+  out(await call('/v1/agent/caps'));
 } else if (cmd === 'suppress' && id && note) {
   const j = await call('/v1/agent/suppress', { to: id, note });
   fs.appendFileSync(`${HOME}/state/mail.jsonl`, JSON.stringify({ at: new Date().toISOString(), kind: 'suppress', to: id, note }) + '\n');
@@ -65,5 +68,5 @@ if (cmd === 'list') {
   fs.appendFileSync(`${HOME}/state/mail.jsonl`, JSON.stringify({ at: new Date().toISOString(), kind: 'done', id, note, operator: operator ?? null }) + '\n');
   out(j);
 } else {
-  out({ ok: false, error: "usage: mail list [--all] | mail read <id> | mail reply <id> --file <path> [--operator '<ask>'] | mail done <id> '<why>' [--operator '<ask>'] | mail followup <address> --subject '<s>' --file <path> | mail submit <address> --subject '<s>' --file <path> | mail suppress <address> '<why>'" }); process.exit(2);
+  out({ ok: false, error: "usage: mail list [--all] | mail caps | mail read <id> | mail reply <id> --file <path> [--operator '<ask>'] | mail done <id> '<why>' [--operator '<ask>'] | mail followup <address> --subject '<s>' --file <path> | mail submit <address> --subject '<s>' --file <path> | mail suppress <address> '<why>'" }); process.exit(2);
 }
