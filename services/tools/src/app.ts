@@ -113,6 +113,32 @@ export async function createToolsApp(opts: ToolsOptions) {
   }
 
   app.get('/livez', (c) => c.json({ ok: true }));
+
+  // Box (2026-12-06): the command door of an agent's work machine, for an agent whose harness runs somewhere else (agent001 on
+  // Rakazo). The agent's own key is checked here; the command then goes to that agent's sandbox container on the sandbox
+  // network (services/box/server.mjs) with a token only this service and that container hold. This service never runs it.
+  // BOX_AGENT_KEYS = "name:sha256hex(key),..."; BOX_URL_<NAME> = http://<container>:8750; BOX_TOKEN.
+  const boxKeys = new Map<string, string>();
+  for (const part of String(process.env.BOX_AGENT_KEYS ?? '').split(',').map((x) => x.trim()).filter(Boolean)) {
+    const [name, hash] = part.split(':');
+    if (name && /^[0-9a-f]{64}$/.test(hash ?? '')) boxKeys.set(hash!, name);
+  }
+  app.post('/v1/box/exec', async (c) => {
+    const key = /^Agent\s+(\S+)$/i.exec(c.req.header('authorization') ?? '')?.[1] ?? '';
+    const name = key ? boxKeys.get(createHash('sha256').update(key).digest('hex')) : undefined;
+    const target = name ? process.env[`BOX_URL_${name.toUpperCase()}`] : undefined, token = process.env.BOX_TOKEN;
+    if (!name) return c.json({ ok: false, error: 'unauthorized' }, 401);
+    if (!target || !token) return c.json({ ok: false, error: `no box is configured for ${name}` }, 503);
+    let body: { cmd?: unknown; stdin?: unknown; timeoutSec?: unknown };
+    try { body = await c.req.json(); } catch { return c.json({ ok: false, error: 'body must be JSON' }, 400); }
+    const timeoutSec = Math.min(900, Math.max(1, Number(body.timeoutSec) || 120));
+    try {
+      const r = await fetchImpl(`${target.replace(/\/$/, '')}/exec`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-box-token': token }, body: JSON.stringify({ cmd: body.cmd, stdin: body.stdin, timeoutSec }), signal: AbortSignal.timeout((timeoutSec + 15) * 1000) });
+      return c.json(await r.json(), r.status as 200);
+    } catch (e) {
+      return c.json({ ok: false, error: `the work machine did not answer: ${String((e as Error).message).slice(0, 120)}` }, 502);
+    }
+  });
   app.get('/v1/info', (c) =>
     c.json({
       service: 'a9n9 tools (procurement)',

@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// pace — how often your main work run wakes. Yours to set: each wake spends Grok pool and maybe API money, each skipped wake is time not spent earning.
+// pace — how often your main work run wakes. Yours to set: each wake costs thinking money (./bin/life, thinkingUsd) and maybe API money, each skipped wake is time not spent earning.
 //   pace            show the current schedule
 //   pace <minutes>  set it (60 to 1440). Takes effect from the next wake. Your respond job (answers people who write to you) is not affected.
 import fs from 'node:fs';
 import { out, HOME } from './_lib.mjs';
-const JOB = '8855c1d08404';
-const cur = () => { try { const d = JSON.parse(fs.readFileSync('/home/ubuntu/.hermes/cron/jobs.json', 'utf8')); const j = (d.jobs ?? d).find((x) => x.id === JOB); return j?.schedule_display ?? j?.schedule ?? null; } catch { return null; } };
+// the schedule lives on Rakazo since 2026-12-06; the host writes what it last applied to state/pace-current.json
+const cur = () => { try { const d = JSON.parse(fs.readFileSync(`${HOME}/state/pace-current.json`, 'utf8')); return `${d.display} (cron ${d.cron} UTC)`; } catch { return null; } };
 const a = process.argv[2];
 if (!a || a === 'show') { out({ ok: true, workRun: cur() }); process.exit(0); }
 const m = Math.round(Number(a)); if (!(m >= 60 && m <= 1440)) { out({ ok: false, error: 'minutes between 60 and 1440' }); process.exit(2); }

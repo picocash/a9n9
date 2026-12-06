@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+"""box: run a command on your work machine, where your ./bin tools, your state/ files and your keys live.
+
+  box '<shell command>'                 run it in your folder there (/home/ubuntu/a9n9/agent001) and print what it printed
+  box --timeout 600 '<shell command>'   allow up to 600 seconds (default 120, most 900)
+  box --stdin <local file> '<command>'  feed a file from THIS computer to the command's standard input
+  box put <local file> <remote path>    copy a file from this computer to the work machine (state/ and /workspace are writable)
+  box get <remote path> [<local file>]  print a file from the work machine, or save it here
+
+Examples:  box './bin/life'      box './bin/journal 8 && cat state/plan.md'      box put draft.txt /workspace/draft.txt
+The exit code is the command's own. Output over 60,000 characters is cut in the middle. Reads ~/agent001/.box.env; never print that file.
+"""
+import json, os, sys, urllib.request, urllib.error
+
+HOME = os.path.expanduser('~/agent001')
+
+
+def env():
+    e = {}
+    try:
+        for line in open(os.path.join(HOME, '.box.env')):
+            if '=' in line and not line.startswith('#'):
+                k, v = line.strip().split('=', 1)
+                e[k] = v
+    except OSError:
+        pass
+    if not e.get('BOX_URL') or not e.get('BOX_KEY'):
+        sys.stderr.write('box: ~/agent001/.box.env is missing; tell Arun\n')
+        sys.exit(2)
+    return e
+
+
+def call(cmd, stdin=None, timeout=120):
+    e = env()
+    body = {'cmd': cmd, 'timeoutSec': timeout}
+    if stdin is not None:
+        body['stdin'] = stdin
+    req = urllib.request.Request(e['BOX_URL'], data=json.dumps(body).encode(), method='POST',
+                                 headers={'content-type': 'application/json', 'authorization': 'Agent ' + e['BOX_KEY'], 'user-agent': 'a9n9-agent001-box/1'})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout + 30) as r:
+            return json.loads(r.read())
+    except urllib.error.HTTPError as err:
+        try:
+            return json.loads(err.read())
+        except ValueError:
+            return {'ok': False, 'code': None, 'error': 'HTTP %s from the work machine' % err.code, 'stdout': '', 'stderr': ''}
+    except Exception as err:  # network
+        return {'ok': False, 'code': None, 'error': 'could not reach the work machine: ' + str(err)[:200], 'stdout': '', 'stderr': ''}
+
+
+def finish(r, out=sys.stdout):
+    if r.get('stdout'):
+        out.write(r['stdout'])
+    if r.get('stderr'):
+        sys.stderr.write(r['stderr'])
+    if r.get('error'):
+        sys.stderr.write('box: ' + str(r['error']) + '\n')
+    code = r.get('code')
+    sys.exit(code if isinstance(code, int) else 1)
+
+
+def quote(p):
+    return "'" + p.replace("'", "'\\''") + "'"
+
+
+def main():
+    a = sys.argv[1:]
+    if not a or a[0] in ('-h', '--help', 'help'):
+        print(__doc__.strip())
+        return
+    if a[0] == 'put' and len(a) == 3:
+        finish(call('cat > ' + quote(a[2]) + ' && wc -c ' + quote(a[2]), stdin=open(a[1], encoding='utf-8', errors='replace').read()))
+    if a[0] == 'get' and len(a) in (2, 3):
+        r = call('cat ' + quote(a[1]))
+        if len(a) == 3 and r.get('code') == 0:
+            open(a[2], 'w', encoding='utf-8').write(r.get('stdout', ''))
+            print('saved %d characters to %s' % (len(r.get('stdout', '')), a[2]))
+            sys.exit(0)
+        finish(r)
+    timeout, stdin = 120, None
+    while a and a[0] in ('--timeout', '--stdin'):
+        if len(a) < 2:
+            sys.stderr.write('box: %s needs a value\n' % a[0])
+            sys.exit(2)
+        if a[0] == '--timeout':
+            try:
+                timeout = max(1, min(900, int(a[1])))
+            except ValueError:
+                timeout = 120
+        else:
+            stdin = open(a[1], encoding='utf-8', errors='replace').read()
+        a = a[2:]
+    if not a:
+        print(__doc__.strip())
+        sys.exit(2)
+    finish(call(' '.join(a), stdin=stdin, timeout=timeout))
+
+
+main()

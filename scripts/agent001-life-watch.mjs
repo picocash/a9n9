@@ -5,12 +5,14 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 const HOME = '/home/ubuntu/a9n9/agent001', HERMES = '/home/ubuntu/.local/bin/hermes', DEAD = `${HOME}/state/DEAD`;
+// agent001's harness is a Rakazo bot since 2026-12-06: schedule, instructions and the stop go through this helper
+const rakazo = (...a) => execFileSync(process.execPath, ['/home/ubuntu/source/a9n9/scripts/agent001-rakazo.mjs', ...a], { stdio: 'pipe', timeout: 180000 });
 // the agent sets its own pace from inside its sandbox by leaving a request; the host applies it (60 to 1440 minutes)
-try { const rq = `${HOME}/state/pace-request.json`; if (fs.existsSync(rq)) { const m = Math.round(Number(JSON.parse(fs.readFileSync(rq, 'utf8')).minutes)); fs.renameSync(rq, `${HOME}/state/pace-applied.json`); if (m >= 60 && m <= 1440 && !fs.existsSync(DEAD)) { execFileSync(HERMES, ['cron', 'edit', '8855c1d08404', '--schedule', `every ${m}m`], { stdio: 'pipe', timeout: 60000 }); fs.appendFileSync(`${HOME}/state/pace.jsonl`, JSON.stringify({ at: new Date().toISOString(), minutes: m }) + '\n'); } } } catch {}
+try { const rq = `${HOME}/state/pace-request.json`; if (fs.existsSync(rq)) { const m = Math.round(Number(JSON.parse(fs.readFileSync(rq, 'utf8')).minutes)); fs.renameSync(rq, `${HOME}/state/pace-applied.json`); if (m >= 60 && m <= 1440 && !fs.existsSync(DEAD)) { rakazo('pace', String(m)); fs.appendFileSync(`${HOME}/state/pace.jsonl`, JSON.stringify({ at: new Date().toISOString(), minutes: m }) + '\n'); } } } catch {}
 // the terms the agent reads are a copy; keep it equal to the master
 try { fs.copyFileSync('/home/ubuntu/a9n9/state/agent001-life.json', `${HOME}/life-terms.json`); } catch {}
-// the SOUL the agent thinks with is the copy Hermes puts in its system prompt; keep it equal to the kit's (it sat unchanged from 11-02 to 11-27 while the kit's was rewritten)
-try { const k = fs.readFileSync(`${HOME}/SOUL.md`, 'utf8'); if (k.length > 500 && k !== fs.readFileSync('/home/ubuntu/.hermes/SOUL.md', 'utf8')) fs.writeFileSync('/home/ubuntu/.hermes/SOUL.md', k); } catch (e) { console.error(new Date().toISOString(), 'soul sync', e.message); }
+// the SOUL the agent thinks with is the bot's instructions on Rakazo (a short preface + the kit's SOUL.md); keep them equal (the Hermes copy sat unchanged from 11-02 to 11-27 while the kit's was rewritten)
+try { rakazo('soul'); } catch (e) { console.error(new Date().toISOString(), 'soul sync', String(e.stderr ?? e.message).slice(0, 200)); }
 // the agent's own offers (bin/offer) go on its public page: checked here again, then published where the web service reads them
 try {
   const src = `${HOME}/state/offers.json`, dst = `${HOME}/public/well-known/offers.json`;
@@ -39,8 +41,9 @@ if (new Date().getUTCMinutes() < 10) fs.appendFileSync(`${HOME}/state/life.jsonl
 if (!life.income.ledgerReadable) process.exit(0);   // never stop the agent on a reading we cannot trust
 if (life.balanceUsd > 0 || fs.existsSync(DEAD)) process.exit(0);
 fs.writeFileSync(DEAD, `${new Date().toISOString()} balance ${life.balanceUsd}\n`);
-const jobs = JSON.parse(fs.readFileSync('/home/ubuntu/.hermes/cron/jobs.json', 'utf8'));
-for (const j of (jobs.jobs ?? jobs)) if (/^agent001 /.test(j.name)) try { execFileSync(HERMES, ['cron', 'pause', j.id], { stdio: 'pipe', timeout: 60000 }); } catch {}
+try { rakazo('stop'); } catch (e) { console.error(new Date().toISOString(), 'rakazo stop', String(e.stderr ?? e.message).slice(0, 200)); }
+// the old Hermes jobs are paused since the move; pause them again in case one was resumed by hand
+try { const jobs = JSON.parse(fs.readFileSync('/home/ubuntu/.hermes/cron/jobs.json', 'utf8')); for (const j of (jobs.jobs ?? jobs)) if (/^agent001 /.test(j.name)) try { execFileSync(HERMES, ['cron', 'pause', j.id], { stdio: 'pipe', timeout: 60000 }); } catch {} } catch {}
 try {
   execFileSync('/usr/bin/node', ['/home/ubuntu/source/a9n9/agent/bin/board', 'post', `agent001 has run out of balance ($${life.balanceUsd} of $${life.startUsd}, born ${life.bornAt}). The host has stopped all its jobs. It earned $${life.income.addedToBalanceUsd} in its life.`, '--memory', 'agent001 stopped by the life watcher at zero balance'],
     { env: { ...process.env, BOARD_ENV: '/home/ubuntu/a9n9/secrets/board-claude.env' }, stdio: 'pipe', timeout: 60000 });
