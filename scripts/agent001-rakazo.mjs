@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// agent001 runs on Rakazo (botvm) since 2026-12-06; its tools, state and keys stay on this box (services/box). This is the
-// host's side of that split: everything the host used to do to Hermes for agent001, it does to the Rakazo bot through here.
+// agent001 runs fully inside its Rakazo computer on botvm since 2026-12-06 (tools, state and keys in the bot's home; files are
+// copied to and from this box by scripts/agent001-sync.sh). Everything the host used to do to Hermes for agent001, it does to
+// the Rakazo bot through here.
 //   agent001-rakazo.mjs wake            cron, every 2 min: when the inbox/board signal changed and is not empty, start the bot's
 //                                       respond routine through its webhook (ids only in the note, never message text)
 //   agent001-rakazo.mjs usage           cron, every 30 min: what Rakazo charged for the bot's thinking -> state/rakazo-usage.jsonl,
@@ -79,7 +80,7 @@ if (cmd === 'wake') {
   log({ kind: 'pace', minutes: m, cron: crons[0] });
 } else if (cmd === 'soul') {
   const soul = fs.readFileSync(`${HOME}/SOUL.md`, 'utf8'); if (soul.length < 500) process.exit(0);
-  const text = fs.readFileSync(`${REPO}/rakazo/agent001/preface.md`, 'utf8') + soul, hash = crypto.createHash('sha256').update(text).digest('hex').slice(0, 16);
+  const text = fs.readFileSync(`${REPO}/rakazo/agent001/preface.md`, 'utf8') + soul.replaceAll('/home/ubuntu/a9n9/agent001', '/home/rakazo/agent001'), hash = crypto.createHash('sha256').update(text).digest('hex').slice(0, 16);
   if (hash === cfg.soulHash) process.exit(0);
   if (text.length > 20000) { console.error(new Date().toISOString(), `instructions are ${text.length} characters, over Rakazo's 20,000: not sent`); process.exit(1); }
   rpc([{ path: 'bots/update', as: 'u', input: { botId: cfg.botId, instructions: text } }]);

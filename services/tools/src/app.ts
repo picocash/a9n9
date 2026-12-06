@@ -123,6 +123,19 @@ export async function createToolsApp(opts: ToolsOptions) {
     const [name, hash] = part.split(':');
     if (name && /^[0-9a-f]{64}$/.test(hash ?? '')) boxKeys.set(hash!, name);
   }
+  // Nostr (2026-12-06): agent001's tools run inside its Rakazo computer and can no longer reach the Nostr signing service on this
+  // box's loopback. This passes /v1/nostr/<path> to it unchanged; that service checks its own bearer token, as before.
+  app.all('/v1/nostr/*', async (c) => {
+    const base = process.env.NOSTR_INTERNAL_URL; if (!base) return c.json({ ok: false, error: 'nostr is not configured here' }, 503);
+    const rest = c.req.path.slice('/v1/nostr'.length), auth = c.req.header('authorization');
+    if (!/^\/v1\/[a-z0-9/_-]{1,80}$/i.test(rest) || !auth) return c.json({ ok: false, error: 'not found' }, 404);
+    try {
+      const r = await fetchImpl(`${base.replace(/\/$/, '')}${rest}`, { method: c.req.method, headers: { 'content-type': 'application/json', authorization: auth }, ...(c.req.method === 'GET' ? {} : { body: await c.req.text() }), signal: AbortSignal.timeout(60_000) });
+      return new Response(await r.text(), { status: r.status, headers: { 'content-type': r.headers.get('content-type') ?? 'application/json' } });
+    } catch (e) {
+      return c.json({ ok: false, error: `the nostr service did not answer: ${String((e as Error).message).slice(0, 120)}` }, 502);
+    }
+  });
   app.post('/v1/box/exec', async (c) => {
     const key = /^Agent\s+(\S+)$/i.exec(c.req.header('authorization') ?? '')?.[1] ?? '';
     const name = key ? boxKeys.get(createHash('sha256').update(key).digest('hex')) : undefined;
