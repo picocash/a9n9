@@ -1,0 +1,26 @@
+#!/usr/bin/env node
+// pitch — a FIRST message to a company or person who has not written to you, offering work you can deliver today.
+// Added for the hourly trial (Arun, 2026-12-07 to 2026-12-14); `email-send` stays for answers to people who wrote first.
+//   pitch <to> '<subject>' --file <path>   send it (plain text, 200 to 6000 characters, must contain https://agent001.a9n9.net)
+//   pitch caps                             how many you have sent today and this week, and when the next one is free
+//   pitch stop <address> '<why>'           never write to this address again (they said no)
+// The mail service enforces the rules and says why it refuses: 10 a day and 50 a week, one first message per address per
+// 30 days, never to an address that asked us to stop. It adds the footer (AI notice, postal address, how to stop) itself.
+// Only addresses the company itself publishes. Never guess an address. A refused message is not sent another way.
+import fs from 'node:fs';
+import { env, out, ledger, HOME } from './_lib.mjs';
+const e = env('/home/ubuntu/a9n9/secrets/agent001-mail.env'), H = { authorization: `Bearer ${e.MAIL_KEY}`, 'content-type': 'application/json' };
+const call = async (path, body) => { const r = await fetch(`${e.MAIL_URL}${path}`, { method: body ? 'POST' : 'GET', headers: H, ...(body ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(30000) }); const j = await r.json().catch(() => ({})); return { status: r.status, ...j }; };
+const argv = process.argv.slice(2), cmd = argv[0];
+if (cmd === 'caps') { const j = await call('/v1/agent/caps'); out({ ok: j.status === 200, pitch: j.pitch, dayResetsAt: j.dayResetsAt, rule: j.rule, ...(j.error ? { error: j.error } : {}) }); process.exit(j.status === 200 ? 0 : 1); }
+if (cmd === 'stop' && argv[1] && argv[2]) { const j = await call('/v1/agent/suppress', { to: argv[1], note: argv[2] }); out({ ok: j.status === 200, ...j }); process.exit(j.status === 200 ? 0 : 1); }
+const i = argv.indexOf('--file'), file = i >= 0 ? argv[i + 1] : null; if (i >= 0) argv.splice(i, 2);
+const [to, subject] = argv;
+if (!to || !subject || !file || cmd === 'help') { out({ ok: false, error: "usage: pitch <to> '<subject>' --file <path> | pitch caps | pitch stop <address> '<why>'" }); process.exit(2); }
+if (fs.existsSync(`${HOME}/state/DEAD`)) { out({ ok: false, error: 'you are out of balance; nothing is sent' }); process.exit(3); }
+const text = fs.readFileSync(file, 'utf8').trim();
+const j = await call('/v1/agent/pitch', { to, subject, text });
+if (j.status !== 200 || j.error) { out({ ok: false, status: j.status, error: j.error ?? 'refused', note: 'not sent; do not look for another way to send this message' }); process.exit(1); }
+fs.appendFileSync(`${HOME}/state/pitches.jsonl`, JSON.stringify({ at: new Date().toISOString(), to, subject, id: j.id ?? null }) + '\n');
+try { await ledger({ id: `email:pitch:${Date.now()}`, type: 'email.sent', channel: 'email', to, subject, kind: 'pitch', rail: 'cloudflare', at: new Date().toISOString() }); } catch { /* the send is done; the ledger line is a record */ }
+out({ ok: true, to, subject, id: j.id ?? null, note: 'sent; a reply arrives in ./bin/pending like any other mail' });
