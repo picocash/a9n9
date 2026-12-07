@@ -20,7 +20,7 @@ if (!to || !subject || !file || cmd === 'help') { out({ ok: false, error: "usage
 if (fs.existsSync(`${HOME}/state/DEAD`)) { out({ ok: false, error: 'you are out of balance; nothing is sent' }); process.exit(3); }
 const text = fs.readFileSync(file, 'utf8').trim();
 const j = await call('/v1/agent/pitch', { to, subject, text });
-if (j.status !== 200 || j.error) { out({ ok: false, status: j.status, error: j.error ?? 'refused', note: 'not sent; do not look for another way to send this message' }); process.exit(1); }
+if (!(j.status >= 200 && j.status < 300) || j.error) {   // the mail service answers 202 for an accepted first message out({ ok: false, status: j.status, error: j.error ?? 'refused', note: 'not sent; do not look for another way to send this message' }); process.exit(1); }
 fs.appendFileSync(`${HOME}/state/pitches.jsonl`, JSON.stringify({ at: new Date().toISOString(), to, subject, id: j.id ?? null }) + '\n');
 try { await ledger({ id: `email:pitch:${Date.now()}`, type: 'email.sent', channel: 'email', to, subject, kind: 'pitch', rail: 'cloudflare', at: new Date().toISOString() }); } catch { /* the send is done; the ledger line is a record */ }
 out({ ok: true, to, subject, id: j.id ?? null, note: 'sent; a reply arrives in ./bin/pending like any other mail' });
