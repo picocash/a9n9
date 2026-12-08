@@ -39,12 +39,12 @@ function rpc(steps) {
 const sql = (q) => ssh('docker exec -i rakazo-postgres-1 sh -c \'psql -U $POSTGRES_USER -d $POSTGRES_DB -At -F "\t"\'', q);
 const dead = () => fs.existsSync(`${HOME}/state/DEAD`);
 
-/** minutes between work runs -> cron lines (UTC). A day is the unit: 1440 = once a day at 05:11, 720 = twice, and so on. */
+/** minutes between work runs -> cron lines (UTC). A day is the unit: 1440 = once a day at 05:09 (minute 9: one minute after the watch routine's 5-minute check, so the two do not start together), 720 = twice, and so on. */
 export function cronFor(minutes) {
   const h = Math.min(24, Math.max(1, Math.round(minutes / 60)));
-  if (h >= 24) return ['11 5 * * *'];
+  if (h >= 24) return ['9 5 * * *'];
   const hours = []; for (let x = 5; x < 5 + 24; x += h) hours.push(x % 24);
-  return [`11 ${[...new Set(hours)].sort((a, b) => a - b).join(',')} * * *`];
+  return [`9 ${[...new Set(hours)].sort((a, b) => a - b).join(',')} * * *`];
 }
 
 const cmd = process.argv[2];
