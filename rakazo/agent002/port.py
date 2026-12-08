@@ -24,6 +24,10 @@ for name in sorted(os.listdir(f'{SRC}/bin')):
 shutil.copytree(f'{SRC}/node_modules', f'{out}/node_modules')
 for f in ('affiliates.json', 'game.json', 'goals.json', 'parked.json', 'package.json', 'owner-facts.jsonl'):
     if os.path.exists(f'{SRC}/{f}'): shutil.copy2(f'{SRC}/{f}', f'{out}/{f}')
+# the bot's computer has no LAN: `game today` and `game board` read the game's public address (2026-12-08, agent002 9c7f203a62)
+if os.path.exists(f'{out}/game.json'):
+    import json as _j
+    g = _j.load(open(f'{out}/game.json')); g['lan'] = g.get('public') or g.get('lan'); open(f'{out}/game.json', 'w').write(_j.dumps(g, indent=1) + '\n')
 soul = open(f'{SRC}/SOUL.md', encoding='utf-8').read().replace('/opt/data/workspace', '~/agent002/workspace').replace('/agent/', '~/agent002/')
 open(f'{out}/SOUL.md', 'w', encoding='utf-8').write(soul)
 print('tools', len(os.listdir(f'{out}/bin')), '| references left to the old container:', sorted(set(left)))
