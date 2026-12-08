@@ -68,7 +68,8 @@ if (key !== (prev.key ?? '')) {
     const tok = (fs.readFileSync('/home/ubuntu/a9n9/secrets/sms-alert.env', 'utf8').match(/^SMS_API_TOKEN=(.+)$/m) ?? [])[1]?.trim().replace(/^["']|["']$/g, '');
     if (!tok) throw new Error('no SMS_API_TOKEN');
     const r = await fetch('https://apitest.adakon.live/v1/sendsms', { method: 'POST', headers: { authorization: `Bearer ${tok}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ alerttitle: problems.length ? 'Rakazo: problem' : 'Rakazo: all fine again', alertbody: text.slice(0, 600), alerttype: problems.length ? 'critical' : 'info', alertid: 'RAKAZO_HEALTH' }), signal: AbortSignal.timeout(30000) });
+      // the service only delivers the marking Arun's monitors use: a test with alertid RAKAZO_HEALTH / type info was accepted but never arrived; APIM2 / critical arrived (2026-12-08)
+      body: JSON.stringify({ alerttitle: problems.length ? 'Rakazo: problem' : 'Rakazo: all fine again', alertbody: text.slice(0, 600), alerttype: 'critical', alertid: 'APIM2' }), signal: AbortSignal.timeout(30000) });
     if (!r.ok) throw new Error(`HTTP ${r.status}`); told = true;
   } catch (e) { fs.appendFileSync(LOG, `${new Date().toISOString()} could not send the SMS: ${String(e.message).split('\n')[0].slice(0, 120)}\n`); }
   if (told) fs.writeFileSync(STATE, JSON.stringify({ key, problems, at: new Date().toISOString() }));
