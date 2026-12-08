@@ -54,6 +54,7 @@ function needGoal(kind) {
 // record (memory checks, learned reactions), so a Buzz failure is reported in the output but never fails the post.
 const RUNS = '4dfe054e-d042-45a7-899c-5ffa05fc0e09';
 function toBuzz(kind, text, extra, boardId) {
+  if (process.env.BUZZ_MIRROR !== '1') return 'off: Buzz retired 2026-12-08 (Arun); the board is the record and Rakazo is where he reads';
   const keyFile = [process.env.BUZZ_ENV, '/agent/secrets/buzz.env', `/home/ubuntu/a9n9/secrets/buzz-${E.BOARD_MEMBER ?? ''}.env`].filter(Boolean).find((p) => fs.existsSync(p));
   const cli = ['/agent/bin/buzz', '/home/ubuntu/a9n9/bin/buzz'].find((p) => fs.existsSync(p));
   if (!keyFile || !cli) return 'skipped: no Buzz key or CLI here';
