@@ -57,6 +57,8 @@ if (cmd === 'tick') {
   const paused = fs.existsSync(pausedFile);
   if (paused !== Boolean(cfg.paused)) { try { setActive(!paused); cfg.paused = paused; save(); log({ kind: paused ? 'paused' : 'resumed' }); } catch (e) { log({ kind: 'pause-failed', error: String(e.message).slice(0, 160) }); } }
   if (paused) process.exit(0);
+  // since 2026-12-09 the wake-up check runs inside the bot's computer as a Rakazo watch routine (bin/watch every 5 minutes); wakeInside:false brings the host wake back
+  if (cfg.wakeInside) process.exit(0);
   // wake: the signal script decides what is new; while a run of the bot is in progress it holds its output, so one wake at a time
   let busy = '0'; try { busy = sql(`select count(*) from runs where "botId"='${cfg.botId}' and status in ('running','queued','pending');`).trim() === '0' ? '0' : '1'; } catch { busy = '1'; }
   let signal = ''; try { signal = ssh(VM, `cd ~/source/a9n9/agent002 && RUN_BUSY=${busy} ${VM_NODE} scripts/events-signal.mjs`).trim(); } catch (e) { log({ kind: 'signal-failed', error: String(e.message).split('\n')[0].slice(0, 120) }); process.exit(0); }

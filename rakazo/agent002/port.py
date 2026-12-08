@@ -21,6 +21,14 @@ for name in sorted(os.listdir(f'{SRC}/bin')):
     for m in re.finditer(r"/home/ubuntu[^'\"`\s)]*|(?<![A-Za-z0-9.])/agent\b|10\.0\.\d+\.\d+|/opt/data", text):
         if name != '_picocash-wallet.mjs': left.append((name, m.group(0)))
     open(f'{out}/bin/{name}', 'w', encoding='utf-8').write(text); os.chmod(f'{out}/bin/{name}', os.stat(p).st_mode & 0o777)
+# the wake signal and Rakazo's watch command (2026-12-09: the wake-up check runs inside the computer as a watch routine).
+# The signal is agent002/scripts/events-signal.mjs; it reads the agent's own state and the kpi/ folder the hub copies in.
+_repo = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+os.makedirs(f'{out}/scripts-hermes', exist_ok=True)
+_sig = open(f'{_repo}/agent002/scripts/events-signal.mjs', encoding='utf-8').read().replace("process.env.AGENT002_ROOT || '/home/ubuntu/a9n9/agent002'", f"process.env.AGENT_HOME || '{DST}'").replace('http://10.0.1.101:8860', 'https://tools.a9n9.net')
+open(f'{out}/scripts-hermes/signal.mjs', 'w', encoding='utf-8').write(_sig)
+_w = open(f'{_repo}/rakazo/watch.mjs.tmpl', encoding='utf-8').read().replace('__DST__', DST)
+open(f'{out}/bin/watch', 'w', encoding='utf-8').write(_w); os.chmod(f'{out}/bin/watch', 0o755)
 shutil.copytree(f'{SRC}/node_modules', f'{out}/node_modules')
 for f in ('affiliates.json', 'game.json', 'goals.json', 'parked.json', 'package.json', 'owner-facts.jsonl'):
     if os.path.exists(f'{SRC}/{f}'): shutil.copy2(f'{SRC}/{f}', f'{out}/{f}')

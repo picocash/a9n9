@@ -61,6 +61,14 @@ for name in sorted(os.listdir(f'{SRC}/bin')):
 for f in ('policy.json', 'goals.json', 'sell-only.json', 'life-terms.json', 'fleet.json', 'affiliates.json'):
     if os.path.exists(f'{SRC}/{f}'):
         shutil.copy2(f'{SRC}/{f}', f'{out}/{f}')
+# the wake signal and Rakazo's watch command (2026-12-09: the wake-up check runs inside the computer as a watch routine).
+# The signal is the host's scripts/agent001-inbox-signal.mjs with the same path and address rewrites as the tools.
+os.makedirs(f'{out}/scripts-hermes', exist_ok=True)
+_sig = open(f'{REPO}/scripts/agent001-inbox-signal.mjs', encoding='utf-8').read()
+for a_, b_ in REWRITES: _sig = _sig.replace(a_, b_)
+open(f'{out}/scripts-hermes/signal.mjs', 'w', encoding='utf-8').write(_sig)
+_w = open(f'{REPO}/rakazo/watch.mjs.tmpl', encoding='utf-8').read().replace('__DST__', DST)
+open(f'{out}/bin/watch', 'w', encoding='utf-8').write(_w); os.chmod(f'{out}/bin/watch', 0o755)
 soul = open(f'{SRC}/SOUL.md', encoding='utf-8').read().replace('/home/ubuntu/a9n9/agent001', DST)
 open(f'{out}/SOUL.md', 'w', encoding='utf-8').write(soul)
 

@@ -16,7 +16,8 @@ A="botvm:/var/lib/docker/volumes/rakazo_appdata/_data/homes/$BOT/agent002"
 V="beatthechefs:a9n9/agent002"
 LOG=/home/ubuntu/a9n9/state/agent002-sync.log
 RS=(rsync -a --timeout=60 --rsync-path="sudo rsync" -e "ssh -o BatchMode=yes -o ConnectTimeout=10")
-HOST_STATE=(PAUSED llm-usage-today.json llm-usage.jsonl rakazo-usage.jsonl signal-highwater.json signal-last.txt bsky-audit.jsonl devto-audit.jsonl github-audit.jsonl predictions.jsonl usage-watch-last.json)
+# signal-highwater.json and signal-last.txt left this list on 2026-12-09: the wake signal runs inside the agent's computer now (bin/watch)
+HOST_STATE=(PAUSED llm-usage-today.json llm-usage.jsonl rakazo-usage.jsonl bsky-audit.jsonl devto-audit.jsonl github-audit.jsonl predictions.jsonl usage-watch-last.json)
 
 exec 9>/tmp/agent002-sync.lock; flock -n 9 || exit 0
 fail() { echo "$(date -u +%FT%TZ) FAILED $1" >> "$LOG"; }

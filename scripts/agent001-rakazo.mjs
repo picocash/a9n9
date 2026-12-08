@@ -50,6 +50,8 @@ export function cronFor(minutes) {
 const cmd = process.argv[2];
 if (cmd === 'wake') {
   if (dead()) process.exit(0);
+  // since 2026-12-09 the wake-up check runs inside the bot's computer as a Rakazo watch routine (bin/watch every 5 minutes); wakeInside:false brings the host wake back
+  if (cfg.wakeInside) process.exit(0);
   let signal = '';
   try { signal = execFileSync(process.execPath, [`${REPO}/scripts/agent001-inbox-signal.mjs`], { encoding: 'utf8', timeout: 90000 }).trim(); } catch (e) { signal = `signal-error ${String(e.message).split('\n')[0].slice(0, 60)}`; }
   const hash = crypto.createHash('sha256').update(signal).digest('hex').slice(0, 16);
