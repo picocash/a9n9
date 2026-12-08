@@ -56,8 +56,11 @@ if (cmd === 'wake') {
   if (hash === cfg.signalHash) process.exit(0);
   // an error line alone is not work for the agent; remember it so it does not fire every two minutes, but do not wake
   const lines = signal.split('\n').map((l) => l.trim()).filter((l) => /^[a-z.-]+ [A-Za-z0-9:._@-]{1,120}$/.test(l) && !/-error /.test(l)).slice(0, 30);
+  if (!lines.length) { cfg.signalHash = hash; save(); log({ kind: 'signal', lines: 0 }); process.exit(0); }
+  // one run at a time: while a run of the bot is in progress (the hourly work run, or an earlier wake), keep the news for the next tick
+  // (2026-12-08 17:12Z: a wake started 80 s into the 17:11 work run and both ran on the same files)
+  try { if (sql(`select count(*) from runs where "botId"='${cfg.botId}' and status = 'running';`).trim() !== '0') process.exit(0); } catch { process.exit(0); }
   cfg.signalHash = hash; save();
-  if (!lines.length) { log({ kind: 'signal', lines: 0 }); process.exit(0); }
   const hook = JSON.parse(fs.readFileSync(`${S}/rakazo-webhooks.json`, 'utf8')).agent001;
   const r = await fetch(`${RAKAZO}/api/v1/bots/${hook.botId}/webhook`, { method: 'POST', headers: { authorization: `Bearer ${hook.key}`, 'content-type': 'application/json' },
     body: JSON.stringify({ event: 'waiting', note: `Something is waiting for you (types and ids only; read the text with your own tools):\n${lines.join('\n')}` }), signal: AbortSignal.timeout(30000) });
