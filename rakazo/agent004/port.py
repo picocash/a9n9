@@ -95,6 +95,9 @@ for d in ('scripts-hermes', 'profiles', 'desk', 'skills'):
 # desk-pipeline was rewritten for Rakazo subagents (rakazo/agent004/skills/desk-pipeline/SKILL.md)
 _sk = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'skills/desk-pipeline/SKILL.md')
 if os.path.exists(_sk): shutil.copy(_sk, f'{out}/skills/desk-pipeline/SKILL.md')
+# Rakazo's watch command (2026-12-09: the wake-up check runs inside the computer as a watch routine)
+_w = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'watch.mjs.tmpl'), encoding='utf-8').read().replace('__DST__', DST)
+open(f'{out}/bin/watch', 'w', encoding='utf-8').write(_w); os.chmod(f'{out}/bin/watch', 0o755)
 for f in ('goals.json',):
     if os.path.exists(f'{SRC}/{f}'): shutil.copy2(f'{SRC}/{f}', f'{out}/{f}')
 soul = port_text(open(f'{SRC}/SOUL.md', encoding='utf-8').read()).replace(f'{DST}/', '~/agent004/')

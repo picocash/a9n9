@@ -70,6 +70,9 @@ if (cmd === 'tick') {
   }
   if (min < 2) { try { execFileSync(process.execPath, [process.argv[1], 'soul'], { stdio: 'pipe', timeout: 180000 }); } catch (e) { log({ kind: 'soul-failed', error: String(e.stderr ?? e.message).slice(0, 160) }); } }
   if (cfg.capDay || cfg.stopped) process.exit(0);
+  // since 2026-12-09 the wake-up check runs inside the bot's computer as a Rakazo watch routine (bin/watch every 5 minutes);
+  // the host only keeps the kit, the copy and the cost cap. wakeInside:false in the config brings the host wake back.
+  if (cfg.wakeInside) process.exit(0);
   // wake: one run at a time. While a run of the bot is in progress the signal is not even read, so its news waits for the next tick.
   try { if (sql(`select count(*) from runs where "botId"='${cfg.botId}' and status in ('running','queued','pending');`).trim() !== '0') process.exit(0); } catch { process.exit(0); }
   let signal = '';

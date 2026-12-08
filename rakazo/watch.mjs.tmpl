@@ -1,0 +1,23 @@
+#!__DST__/node/bin/node
+// watch — what Rakazo's watch routine runs every 5 minutes on this computer (kind "command", track ["id"]). It runs the agent's
+// own signal script (mail, board, reminders, monitors, ...) and prints the current lines as a JSON list of {id}. Rakazo compares
+// the list with the last one and starts a run only for a NEW item, with no model call otherwise; an item that goes away starts
+// nothing. Lines never seen before are also kept in state/watch-fresh.txt (the newest batch) and state/watch-new.jsonl (all),
+// so a run can always read what woke it. Before 2026-12-09 a job on the host did this and woke the bot by webhook.
+import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
+const HOME = '__DST__', STATE = `${HOME}/state`, SEEN = `${STATE}/watch-seen.json`;
+let out = '';
+try { out = execFileSync(process.execPath, [`${HOME}/scripts-hermes/signal.mjs`], { env: { ...process.env, AGENT_HOME: HOME }, encoding: 'utf8', timeout: 100000, stdio: ['ignore', 'pipe', 'ignore'] }); }
+catch { process.stdout.write(fs.existsSync(`${STATE}/watch-last.json`) ? fs.readFileSync(`${STATE}/watch-last.json`, 'utf8') : '[]'); process.exit(0); }   // a failed check is not an event: repeat the last answer
+const lines = [...new Set(out.split('\n').map((l) => l.replace(/[^\x20-\x7e]/g, '').trim().slice(0, 160)).filter((l) => l && l !== 'idle' && !/-error /.test(l)))].sort();
+let seen = []; try { seen = JSON.parse(fs.readFileSync(SEEN, 'utf8')); } catch {}
+const was = new Set(seen), fresh = lines.filter((l) => !was.has(l));
+if (fresh.length) {
+  fs.writeFileSync(`${STATE}/watch-fresh.txt`, `${new Date().toISOString()}\n${fresh.join('\n')}\n`);
+  fs.appendFileSync(`${STATE}/watch-new.jsonl`, JSON.stringify({ at: new Date().toISOString(), lines: fresh }) + '\n');
+  fs.writeFileSync(SEEN, JSON.stringify([...seen, ...fresh].slice(-3000)));
+}
+const json = JSON.stringify(lines.map((id) => ({ id })));
+fs.writeFileSync(`${STATE}/watch-last.json`, json);
+process.stdout.write(json);

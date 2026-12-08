@@ -24,6 +24,13 @@ for name in sorted(os.listdir(f'{SRC}/bin')):
 os.path.isdir(f'{SRC}/node_modules') and shutil.copytree(f'{SRC}/node_modules', f'{out}/node_modules')
 for f in ('affiliates.json', 'game.json', 'goals.json', 'parked.json', 'package.json', 'owner-facts.jsonl'):
     if os.path.exists(f'{SRC}/{f}'): shutil.copy2(f'{SRC}/{f}', f'{out}/{f}')
+# the wake signal and Rakazo's watch command (2026-12-09: the wake-up check runs inside the computer as a watch routine)
+os.makedirs(f'{out}/scripts-hermes', exist_ok=True)
+_sig = open(f'{SRC}/scripts-hermes/signal.mjs', encoding='utf-8').read().replace('/v1/agent/', '\x00V1AGENT\x00')
+for a_, b_ in REWRITES: _sig = _sig.replace(a_, b_)
+open(f'{out}/scripts-hermes/signal.mjs', 'w', encoding='utf-8').write(_sig.replace('\x00V1AGENT\x00', '/v1/agent/'))
+_w = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'watch.mjs.tmpl'), encoding='utf-8').read().replace('__DST__', DST)
+open(f'{out}/bin/watch', 'w', encoding='utf-8').write(_w); os.chmod(f'{out}/bin/watch', 0o755)
 soul = open(f'{SRC}/SOUL.md', encoding='utf-8').read().replace('/opt/data/workspace', '~/agent003/workspace').replace('/agent/', '~/agent003/')
 open(f'{out}/SOUL.md', 'w', encoding='utf-8').write(soul)
 print('tools', len(os.listdir(f'{out}/bin')), '| references left to the old container:', sorted(set(left)))
