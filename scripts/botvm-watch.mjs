@@ -2,8 +2,8 @@
 // botvm-watch: an outside check of the Rakazo instance on botvm, from this box. Cron: every 10 minutes.
 // Checks: the five stack containers are up and healthy, the UI answers, disk and memory, runs that failed in the last hour,
 // runs stuck running (> 90 min) or waiting on a person (> 60 min), bots with an active HOURLY routine that have not finished a run
-// in 3 hours, and that last night's backup exists. Speaks only when the set of problems CHANGES: one line to Buzz #team
-// (mentioning the operator) when something breaks, one when everything is fine again. State and log: ~/a9n9/state/botvm-watch.*
+// in 3 hours, and that last night's backup exists. Speaks only when the set of problems CHANGES: one SMS to the operator
+// when something breaks, one when everything is fine again. State and log: ~/a9n9/state/botvm-watch.*
 //   botvm-watch.mjs            normal run
 //   botvm-watch.mjs --print    check and print, tell nobody, keep no state
 import fs from 'node:fs';
@@ -62,10 +62,14 @@ fs.appendFileSync(LOG, `${new Date().toISOString()} ${problems.length ? problems
 if (key !== (prev.key ?? '')) {
   const text = problems.length ? `botvm watch: ${problems.join('; ')}.` : 'botvm watch: all fine again.';
   let told = false;
+  // Since 2026-12-08 (Arun: off Buzz, "rakazo health alerts should be setup as SMS alerts") the line goes out as an SMS through the
+  // same alert service his market monitors use (token in ~/a9n9/secrets/sms-alert.env; the service knows the phone, this box does not).
   try {
-    const env = Object.fromEntries(fs.readFileSync('/home/ubuntu/a9n9/secrets/buzz-claude.env', 'utf8').split('\n').filter((l) => l.includes('=')).map((l) => { const i = l.indexOf('='); return [l.slice(0, i), l.slice(i + 1).replace(/^["']|["']$/g, '')]; }));
-    if (!TEAM) throw new Error('no buzz-team.json');
-    execFileSync('/usr/local/bin/buzz', ['messages', 'send', '--channel', TEAM, ...(OPERATOR ? ['--mention', OPERATOR] : []), '--content', text], { env: { ...process.env, ...env }, stdio: 'pipe', timeout: 30000 }); told = true;
-  } catch (e) { fs.appendFileSync(LOG, `${new Date().toISOString()} could not post to Buzz: ${String(e.message).split('\n')[0].slice(0, 120)}\n`); }
+    const tok = (fs.readFileSync('/home/ubuntu/a9n9/secrets/sms-alert.env', 'utf8').match(/^SMS_API_TOKEN=(.+)$/m) ?? [])[1]?.trim().replace(/^["']|["']$/g, '');
+    if (!tok) throw new Error('no SMS_API_TOKEN');
+    const r = await fetch('https://apitest.adakon.live/v1/sendsms', { method: 'POST', headers: { authorization: `Bearer ${tok}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ alerttitle: problems.length ? 'Rakazo: problem' : 'Rakazo: all fine again', alertbody: text.slice(0, 600), alerttype: problems.length ? 'critical' : 'info', alertid: 'RAKAZO_HEALTH' }), signal: AbortSignal.timeout(30000) });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`); told = true;
+  } catch (e) { fs.appendFileSync(LOG, `${new Date().toISOString()} could not send the SMS: ${String(e.message).split('\n')[0].slice(0, 120)}\n`); }
   if (told) fs.writeFileSync(STATE, JSON.stringify({ key, problems, at: new Date().toISOString() }));
 } else if (!prev.at) fs.writeFileSync(STATE, JSON.stringify({ key, problems, at: new Date().toISOString() }));
