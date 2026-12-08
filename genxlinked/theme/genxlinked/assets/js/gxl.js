@@ -283,5 +283,21 @@
     var body = JSON.stringify({ p: location.pathname.toLowerCase().slice(0, 160), r: r, t: t, mob: matchMedia('(pointer: coarse)').matches ? 1 : 0, mem: document.body.getAttribute('data-gxl-member') === '1' ? 1 : 0 });
     if (navigator.sendBeacon) navigator.sendBeacon('/gxl-api/hit', new Blob([body], { type: 'application/json' }));
     else fetch('/gxl-api/hit', { method: 'POST', body: body, keepalive: true, headers: { 'content-type': 'application/json' } });
+    /* Second beacon, once, when the page is left (agent003 445db9ec48): how long it was open, as one of three buckets, and whether a
+       join prompt was ever at least half on screen. Two counts per page, nothing about the visitor; same Do Not Track rule as above. */
+    var t0 = Date.now(), seen = 0, sent = false;
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (es) { for (var i = 0; i < es.length; i++) if (es[i].isIntersecting) { seen = 1; io.disconnect(); break; } }, { threshold: 0.5 });
+      var watch = function () { var els = document.querySelectorAll('a[href*="#/portal/signup"], [data-gxl-join], .gxl-first-join'); for (var i = 0; i < els.length; i++) io.observe(els[i]); };
+      watch(); setTimeout(watch, 1500);   /* the first-screen form is added by script a moment after load */
+    }
+    var leave = function () {
+      if (sent || t === 'selftest') return; sent = true;   /* the operator's own test loads are not readers */
+      var s = (Date.now() - t0) / 1000, d = s < 10 ? 'a' : s < 60 ? 'b' : 'c';
+      var out = JSON.stringify({ p: location.pathname.toLowerCase().slice(0, 160), d: d, j: seen, mem: document.body.getAttribute('data-gxl-member') === '1' ? 1 : 0 });
+      if (navigator.sendBeacon) navigator.sendBeacon('/gxl-api/leave', new Blob([out], { type: 'application/json' }));
+    };
+    addEventListener('pagehide', leave);
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') leave(); });
   } catch (x) {}
 })();

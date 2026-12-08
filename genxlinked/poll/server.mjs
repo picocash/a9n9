@@ -92,6 +92,22 @@ function hit(req, j) {
     c: String(req.headers['cf-ipcountry'] || '').slice(0, 2) || undefined, mob: j.mob ? 1 : undefined, mem: j.mem ? 1 : undefined, bot: BOT.test(req.headers['user-agent'] || '') ? 1 : undefined };
   fs.appendFile(`${HITS}/${line.t.slice(0, 10)}.jsonl`, JSON.stringify(line) + '\n', () => {});
 }
+// Leaving a page (agent003 445db9ec48): the page says once how long it was open (a = under 10 s, b = 10 to 60 s, c = over 60 s) and
+// whether a join prompt was ever half on screen. Stored as one line {t, p, d, j}: no address, no id, no referrer. Members and bots are
+// left out, so the counts are about readers who could still join.
+const LEAVES = `${DIR}/leaves`; try { fs.mkdirSync(LEAVES, { recursive: true }); } catch {}
+function leave(req, j) {
+  const ip = String(req.headers['cf-connecting-ip'] || req.socket.remoteAddress || ''); const n = (hitRate.get(`l:${ip}`) || 0) + 1; hitRate.set(`l:${ip}`, n); if (n > 120) return;
+  const p = String(j.p || ''); if (!/^\/[a-z0-9\-\/]{0,160}$/.test(p) || p.startsWith('/ghost') || !/^[abc]$/.test(String(j.d)) || j.mem || BOT.test(req.headers['user-agent'] || '')) return;
+  fs.appendFile(`${LEAVES}/${new Date().toISOString().slice(0, 10)}.jsonl`, JSON.stringify({ t: new Date().toISOString(), p, d: j.d, j: j.j ? 1 : 0 }) + '\n', () => {});
+}
+function leaves(days) {
+  const since = new Date(Date.now() - days * 86400e3).toISOString(); const all = { left: 0, under10s: 0, s10to60: 0, over60s: 0, joinPromptSeen: 0 }, byPath = {};
+  let files = []; try { files = fs.readdirSync(LEAVES).filter((f) => f.slice(0, 10) >= since.slice(0, 10)).sort(); } catch {}
+  for (const f of files) for (const l of fs.readFileSync(`${LEAVES}/${f}`, 'utf8').split('\n')) { if (!l) continue; let e; try { e = JSON.parse(l); } catch { continue; } if (e.t < since) continue;
+    for (const o of [all, (byPath[e.p] ??= { left: 0, under10s: 0, s10to60: 0, over60s: 0, joinPromptSeen: 0 })]) { o.left++; o[e.d === 'a' ? 'under10s' : e.d === 'b' ? 's10to60' : 'over60s']++; if (e.j) o.joinPromptSeen++; } }
+  return { ...all, byPath: Object.fromEntries(Object.entries(byPath).sort((a, b) => b[1].left - a[1].left).slice(0, 15)), since: '2026-12-08', note: 'one count per page left (tab closed, hidden or navigated away); not every browser sends it, so left is lower than visits. joinPromptSeen = a join link or the first-screen form was at least half on screen at some point.' };
+}
 function pruneHits() { const cut = new Date(Date.now() - 90 * 86400e3).toISOString().slice(0, 10); try { for (const f of fs.readdirSync(HITS)) if (f.slice(0, 10) < cut) fs.unlinkSync(`${HITS}/${f}`); } catch {} }
 pruneHits(); setInterval(pruneHits, 86400e3).unref();
 function stats(days) {
@@ -102,12 +118,17 @@ function stats(days) {
     if (e.bot || e.tag === 'selftest') { out.bots++; continue; } if (e.mem) { out.members++; continue; }
     out.visits++; inc(out.byPath, e.p); if (e.tag) inc(out.byTag, e.tag); if (e.r) inc(out.byRef, e.r); if (e.c) inc(out.byCountry, e.c); }
   const top = (o, n) => Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, n));
-  return { ...out, byTag: top(out.byTag, 30), byRef: top(out.byRef, 30), byCountry: top(out.byCountry, 20), byPath: top(out.byPath, 30), join: funnel(days), note: 'visits = non-member, non-bot page loads; a reload counts again' };
+  return { ...out, byTag: top(out.byTag, 30), byRef: top(out.byRef, 30), byCountry: top(out.byCountry, 20), byPath: top(out.byPath, 30), join: funnel(days), reading: leaves(days), note: 'visits = non-member, non-bot page loads; a reload counts again' };
 }
 http.createServer((req, res) => {
   if (req.method === 'POST' && req.url.split('?')[0] === '/gxl-api/hit') {
     let body = ''; req.on('data', (c) => { body += c; if (body.length > 600) req.destroy(); });
     req.on('end', () => { try { hit(req, JSON.parse(body || '{}')); } catch {} res.writeHead(204, { 'cache-control': 'no-store' }); res.end(); });
+    return;
+  }
+  if (req.method === 'POST' && req.url.split('?')[0] === '/gxl-api/leave') {
+    let body = ''; req.on('data', (c) => { body += c; if (body.length > 400) req.destroy(); });
+    req.on('end', () => { try { leave(req, JSON.parse(body || '{}')); } catch {} res.writeHead(204, { 'cache-control': 'no-store' }); res.end(); });
     return;
   }
   if (req.method === 'GET' && req.url.split('?')[0] === '/gxl-api/stats') {

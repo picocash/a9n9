@@ -139,7 +139,7 @@ async function scheduleLetter(slug) {
 // Site visits from the poll service's cookieless counter (non-member, non-bot page loads; a reload counts again).
 async function visitStats() { const get = async (d) => { try { const r = await fetch(`http://gxl-poll:2370/gxl-api/stats?days=${d}`, { signal: AbortSignal.timeout(5000) }); return r.ok ? await r.json() : null; } catch { return null; } };
   const [d1, d7] = await Promise.all([get(1), get(7)]); if (!d7) return null;
-  return { last24h: d1?.visits ?? null, last7d: d7.visits, byTag7d: d7.byTag, byRef7d: d7.byRef, byCountry7d: d7.byCountry, topPages7d: Object.fromEntries(Object.entries(d7.byPath).slice(0, 10)), join7d: d7.join ?? null, note: d7.note + '; counting began 2026-11-20 22:50Z' }; }
+  return { last24h: d1?.visits ?? null, last7d: d7.visits, byTag7d: d7.byTag, byRef7d: d7.byRef, byCountry7d: d7.byCountry, topPages7d: Object.fromEntries(Object.entries(d7.byPath).slice(0, 10)), reading7d: d7.reading ?? null, join7d: d7.join ?? null, note: d7.note + '; counting began 2026-11-20 22:50Z' }; }
 async function status() {
   const [, pub] = await admin('GET', '/posts/?limit=15&order=published_at%20desc&filter=status:published&fields=title,slug,published_at,url&include=tags');
   const [, dr] = await admin('GET', '/posts/?limit=15&filter=status:draft&fields=title,slug,updated_at,feature_image');
