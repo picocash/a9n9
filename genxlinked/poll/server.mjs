@@ -126,6 +126,23 @@ http.createServer((req, res) => {
     req.on('end', () => { try { hit(req, JSON.parse(body || '{}')); } catch {} res.writeHead(204, { 'cache-control': 'no-store' }); res.end(); });
     return;
   }
+  // Desk door (2026-12-08): agent003 runs inside its Rakazo computer on another machine and can no longer reach gxl-desk on this
+  // VM's private network. /gxl-api/dp/desk/<path> is passed to the desk unchanged; the desk checks its own bearer token, as before.
+  // No token, no pass; bodies up to 2 MB (a draft with its markdown); 120 calls per address per 10 minutes.
+  if (req.url.startsWith('/gxl-api/dp/desk/') || req.url.split('?')[0] === '/gxl-api/dp/desk') {
+    const ip = String(req.headers['cf-connecting-ip'] || req.socket.remoteAddress || ''); const n = (hitRate.get(`d:${ip}`) || 0) + 1; hitRate.set(`d:${ip}`, n);
+    const auth = String(req.headers.authorization || ''), path = req.url.slice('/gxl-api/dp'.length);
+    if (!/^Bearer \S{20,}$/.test(auth) || n > 120 || !/^\/desk(\/[A-Za-z0-9._~\-\/]*)?(\?[A-Za-z0-9._~\-=&%+]*)?$/.test(path)) return send(res, auth ? 429 : 401, { error: auth ? 'slow down or bad path' : 'unauthorized' });
+    const chunks = []; let size = 0;
+    req.on('data', (c) => { size += c.length; if (size > 2e6) req.destroy(); else chunks.push(c); });
+    req.on('end', async () => {
+      try {
+        const r = await fetch(`${process.env.DESK_INTERNAL_URL || 'http://gxl-desk:2380'}${path}`, { method: req.method, headers: { authorization: auth, 'content-type': req.headers['content-type'] || 'application/json' }, ...(req.method === 'GET' || req.method === 'HEAD' ? {} : { body: Buffer.concat(chunks) }), signal: AbortSignal.timeout(170000) });
+        const buf = Buffer.from(await r.arrayBuffer()); res.writeHead(r.status, { 'content-type': r.headers.get('content-type') || 'application/json', 'cache-control': 'no-store' }); res.end(buf);
+      } catch (e) { send(res, 502, { error: `the desk did not answer: ${String(e.message).slice(0, 100)}` }); }
+    });
+    return;
+  }
   if (req.method === 'POST' && req.url.split('?')[0] === '/gxl-api/leave') {
     let body = ''; req.on('data', (c) => { body += c; if (body.length > 400) req.destroy(); });
     req.on('end', () => { try { leave(req, JSON.parse(body || '{}')); } catch {} res.writeHead(204, { 'cache-control': 'no-store' }); res.end(); });

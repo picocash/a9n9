@@ -7,7 +7,8 @@
 // Counters are high-water marks (a rolling window that drops never lowers them), and an item that goes AWAY never wakes the
 // agent: when nothing is new, the previous output is repeated unchanged. Only a NEW line wakes it.
 import fs from 'node:fs';
-const HOME = '/agent', STATE = `${HOME}/state`;
+// Since 2026-12-08 agent003 runs on Rakazo and this script runs on .101 from scripts/agent003-rakazo.mjs, with AGENT_HOME set to the hub folder.
+const HOME = process.env.AGENT_HOME ?? '/agent', STATE = `${HOME}/state`;
 const kv = (f) => Object.fromEntries(fs.readFileSync(f, 'utf8').split('\n').filter((l) => /^[A-Z_0-9]+=/.test(l)).map((l) => { const i = l.indexOf('='); return [l.slice(0, i), l.slice(i + 1).trim()]; }));
 const rd = (f, fb) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return fb; } };
 const lines = [];
