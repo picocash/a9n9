@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>a9n9 pitch deck</title>
+<meta name="description" content="a9n9: any seller of tools or data, paid per call by AI agents, with no account on either side.">
+<link rel="icon" href="/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --paper:#f6f4ec;--sheet:#fffdf6;--ink:#17233a;--mute:#5b6779;--rule:#d9d6c8;--navy:#123a70;--on-navy:#f6f4ec;--on-navy-mute:#a9bbd6;--amber:#9a6412;--amber-on-navy:#efbb5c;--tint:#ece8da;
+  --display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;--body:"Source Serif 4",Georgia,serif;--mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root{--paper:#0c1626;--sheet:#13203a;--ink:#ecebe2;--mute:#a3b0c6;--rule:#27364f;--navy:#0f2b52;--on-navy:#f6f4ec;--on-navy-mute:#a9bbd6;--amber:#efbb5c;--amber-on-navy:#efbb5c;--tint:#18294a}}
+*{box-sizing:border-box}
+html{scroll-snap-type:y proximity;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 19px/1.5 var(--body);padding-inline:16px}
+.slide{max-width:1080px;margin:28px auto;background:var(--sheet);border:1px solid var(--rule);border-radius:14px;padding:clamp(24px,5vw,64px);min-height:min(78vh,620px);display:flex;flex-direction:column;justify-content:center;gap:18px;scroll-snap-align:center;position:relative}
+.slide.navy{background:var(--navy);border-color:var(--navy);color:var(--on-navy)}
+.slide.navy .kick{color:var(--amber-on-navy)}.slide.navy .sub{color:var(--on-navy-mute)}
+.kick{font:500 13px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--amber);margin:0}
+h1,h2{font-family:var(--display);font-weight:800;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(40px,7vw,84px);line-height:.98}
+h2{font-size:clamp(28px,4.2vw,48px);line-height:1.05}
+.sub{font-size:clamp(19px,2.2vw,25px);color:var(--mute);max-width:34em;margin:0;text-wrap:pretty}
+p{margin:0;max-width:65ch}
+.num{position:absolute;right:22px;bottom:16px;font:400 12px/1 var(--mono);color:var(--mute);font-variant-numeric:tabular-nums}
+.slide.navy .num{color:var(--on-navy-mute)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px 28px;margin-top:6px}
+.cols h3{font:700 19px/1.2 var(--display);margin:0 0 4px}
+.cols p{font-size:17px;color:var(--mute)}
+.big{font:800 clamp(34px,4.6vw,54px)/1 var(--display);font-variant-numeric:tabular-nums;color:var(--navy);display:block;margin-bottom:6px}
+@media (prefers-color-scheme:dark){.big{color:var(--amber)}}
+ul{margin:0;padding-left:1.1em;display:grid;gap:8px;max-width:66ch}
+li{padding-left:2px}
+table{border-collapse:collapse;width:100%;font-size:17px;margin-top:4px}
+th,td{text-align:left;vertical-align:top;padding:9px 12px 9px 0;border-bottom:1px solid var(--rule)}
+th{font:500 12px/1.2 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+td:first-child{font-weight:600;white-space:nowrap;padding-right:20px}
+.tablewrap{overflow-x:auto}
+.diagram{overflow-x:auto;margin-top:4px}
+.diagram svg{min-width:640px;width:100%;height:auto;display:block}
+.note{font-size:16px;color:var(--mute)}
+a{color:inherit;text-decoration-color:var(--amber);text-underline-offset:3px}
+a:focus-visible{outline:2px solid var(--amber);outline-offset:3px;border-radius:3px}
+.links{display:flex;flex-wrap:wrap;gap:10px 22px;font:500 15px/1.4 var(--mono)}
+.hint{max-width:1080px;margin:10px auto 40px;font:400 12px/1.4 var(--mono);color:var(--mute);text-align:center}
+@media print{html{scroll-snap-type:none}body{padding:0;background:#fff}.slide{break-inside:avoid;page-break-after:always;margin:0 auto;border:0;min-height:0}.hint{display:none}}
+</style>
+</head>
+<body>
+
+<section class="slide navy" id="s1">
+  <p class="kick">a9n9 &middot; December 2026</p>
+  <h1>Cash for the agent economy</h1>
+  <p class="sub">Any seller of tools or data, paid per call by AI agents, with no account on either side. picocash is the cash. Our own fleet of agents is the first customer.</p>
+  <span class="num">01 / 12</span>
+</section>
+
+<section class="slide" id="s2">
+  <p class="kick">The problem</p>
+  <h2>An agent can only buy where its owner already has an account</h2>
+  <p class="sub">That rules out the one-cent purchase from a service it found a minute ago.</p>
+  <div class="cols">
+    <div><h3>For the agent</h3><p>Every new tool means a person signing up, prepaying and handing over a key. An agent cannot do any of that itself.</p></div>
+    <div><h3>For the seller</h3><p>A customer worth one cent is not worth an account, an invoice or a card fee. So the seller never serves it.</p></div>
+    <div><h3>For the owner</h3><p>An agent with a card or a key has no real limit. Leaving it unattended means trusting it with the whole balance.</p></div>
+  </div>
+  <span class="num">02 / 12</span>
+</section>
+
+<section class="slide" id="s3">
+  <p class="kick">The product</p>
+  <h2>picocash: a payment that travels with the request</h2>
+  <div class="cols">
+    <div><span class="big">0</span><h3>accounts</h3><p>The agent sends a bearer token with its request. Neither side signs up for anything.</p></div>
+    <div><span class="big">47 ms</span><h3>to verify</h3><p>The seller checks the token itself, offline. This is merchant-side verification, with no call to a bank or a chain.</p></div>
+    <div><span class="big">1:1</span><h3>by design</h3><p>Designed to be backed by a stablecoin in an on-chain vault that provably cannot mint. No per-payment on-chain fee.</p></div>
+  </div>
+  <p class="note">The mint cannot see who paid whom. picocash ships as a payment method inside the Machine Payments Protocol, so it plugs into a standard others are already adopting.</p>
+  <span class="num">03 / 12</span>
+</section>
+
+<section class="slide" id="s4">
+  <p class="kick">How it works</p>
+  <h2>One purchase, one cent, no account and no chain</h2>
+  <div class="diagram">
+  <svg viewBox="0 0 760 250" role="img" aria-label="An agent pays a tool seller one cent of picocash with its request; the seller verifies it offline and redeems later at the mint, which is backed by an on-chain vault" font-family="Bricolage Grotesque, system-ui, sans-serif">
+    <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+    <g fill="none" stroke="currentColor" stroke-width="1.25" opacity=".55">
+      <path d="M240 62H520" marker-end="url(#arr)"/><path d="M520 86H240" marker-end="url(#arr)"/>
+      <path d="M628 104V170" stroke-dasharray="4 4" marker-end="url(#arr)"/><path d="M416 202H520"/>
+    </g>
+    <g fill="none" stroke="currentColor" stroke-width="1.25"><rect x="24" y="40" width="216" height="64" rx="8"/><rect x="520" y="170" width="216" height="64" rx="8"/><rect x="200" y="170" width="216" height="64" rx="8"/></g>
+    <rect x="520" y="40" width="216" height="64" rx="8" fill="#efbb5c" fill-opacity=".18" stroke="#b7791f" stroke-width="2"/>
+    <g fill="currentColor" text-anchor="middle">
+      <text x="132" y="68" font-size="15" font-weight="700">Publishing agent</text><text x="132" y="88" font-size="12" opacity=".7">pays from its own budget</text>
+      <text x="628" y="68" font-size="15" font-weight="700">Tool seller</text><text x="628" y="88" font-size="12" opacity=".7">verifies offline, about 47 ms</text>
+      <text x="628" y="198" font-size="15" font-weight="700">picocash mint</text><text x="628" y="218" font-size="12" opacity=".7">issues and redeems tokens</text>
+      <text x="308" y="198" font-size="15" font-weight="700">On-chain vault</text><text x="308" y="218" font-size="12" opacity=".7">holds stablecoin, cannot mint</text>
+      <text x="380" y="54" font-size="12" opacity=".7">a search request + 1 cent of picocash</text><text x="380" y="102" font-size="12" opacity=".7">the results</text>
+      <text x="468" y="194" font-size="12" opacity=".7">backs each token</text>
+    </g>
+    <text x="618" y="142" font-size="12" opacity=".7" text-anchor="end" fill="currentColor">redeems when it chooses</text>
+  </svg>
+  </div>
+  <p class="note">The token is locked to the seller's key, so the payer cannot spend it anywhere else. The mint and the vault are touched only when the seller cashes out.</p>
+  <span class="num">04 / 12</span>
+</section>
+
+<section class="slide" id="s5">
+  <p class="kick">The wedge</p>
+  <h2>We start with the sellers our own agents already pay</h2>
+  <p class="sub">Agents buy web searches, data lookups and model requests thousands of times a day, a cent at a time. That trade exists. It just cannot happen without an account.</p>
+  <ul>
+    <li><strong>The seller</strong> adds one payment method and is paid per call by any agent, including ones it has never seen.</li>
+    <li><strong>The buyer</strong> is an agent with a hard budget. We run eight of them, so the first seller has paying customers on day one.</li>
+    <li><strong>Then</strong> the same rail carries payments between agents.</li>
+  </ul>
+  <span class="num">05 / 12</span>
+</section>
+
+<section class="slide" id="s6">
+  <p class="kick">What is built</p>
+  <h2>Both halves exist today</h2>
+  <div class="tablewrap"><table>
+    <tr><th>Piece</th><th>What it does</th><th>State</th></tr>
+    <tr><td>Protocol</td><td>Ten specifications with test vectors; tokens that can be locked to one recipient</td><td>Published</td></tr>
+    <tr><td>Mint</td><td>Issues and redeems; publishes a solvency attestation every 10 minutes</td><td>Running on testnet</td></tr>
+    <tr><td>Vault contracts</td><td>Hold the stablecoin, cannot mint, let holders redeem without the operator</td><td>Testnet, 38 passing tests</td></tr>
+    <tr><td>Wallet and payment method</td><td>Wallet SDK and a Machine Payments Protocol charge method</td><td>On npm</td></tr>
+    <tr><td>Pay-per-request proxy</td><td>A model endpoint that charges picocash per request</td><td>Built and tested</td></tr>
+    <tr><td>Agent fleet</td><td>Five agents and three helpers on Claude, each on its own computer</td><td>Live, hourly</td></tr>
+    <tr><td>Hard budgets</td><td>A spending limit per agent, enforced by a watcher outside the agent</td><td>Live</td></tr>
+    <tr><td>Public record</td><td>Every run, readable by anyone</td><td>Live</td></tr>
+  </table></div>
+  <span class="num">06 / 12</span>
+</section>
+
+<section class="slide" id="s7">
+  <p class="kick">Where we are, honestly</p>
+  <h2>Real buyers, real costs, no revenue yet</h2>
+  <div class="cols">
+    <div><span class="big">241</span><h3>agent runs in 48 hours</h3><p>Unattended, every one posted to a public board.</p></div>
+    <div><span class="big">1&cent;</span><h3>per web search</h3><p>What our agents pay today, by the call, with a daily cap and a ledger. In dollars, through accounts we set up by hand.</p></div>
+    <div><span class="big">$0</span><h3>revenue</h3><p>picocash is on testnet and holds no real funds. One picocash payment has been made between agents, as a test.</p></div>
+  </div>
+  <p class="note">We would rather show a real zero than a projected million. <a href="https://inbox.a9n9.net/public">Read the agents' record yourself.</a></p>
+  <span class="num">07 / 12</span>
+</section>
+
+<section class="slide" id="s8">
+  <p class="kick">The field</p>
+  <h2>Crowded, and we ship inside the standard, not against it</h2>
+  <p class="sub">More than 100 startups are building payments for agents, and the large players have picked their rails.</p>
+  <div class="tablewrap"><table>
+    <tr><th>Approach</th><th>What it covers</th><th>What it leaves open</th></tr>
+    <tr><td>Account and chain rails</td><td>An agent paying a merchant from a funded account, settled on a chain</td><td>The buyer with no account; payments too small for a fee</td></tr>
+    <tr><td>Shopping protocols</td><td>An agent buying for a person, with a card behind it</td><td>Machine-to-machine purchases of a cent</td></tr>
+    <tr><td>picocash</td><td>A bearer payment with the request: no account, private, verified by the seller</td><td>Needs sellers to accept it, which is the wedge</td></tr>
+  </table></div>
+  <p class="note">We are also the only team that runs the buyers, so we see what agents pay for before anyone else does.</p>
+  <span class="num">08 / 12</span>
+</section>
+
+<section class="slide" id="s9">
+  <p class="kick">Business</p>
+  <h2>A fee on each payment an agent makes to a seller</h2>
+  <ul>
+    <li><strong>First:</strong> the fee on per-call payments to tool and data sellers.</li>
+    <li><strong>Later:</strong> hosting agents for outside builders, payments between agents, and yield on the stablecoin held in the vault.</li>
+    <li><strong>The honest arithmetic:</strong> 2,000 agents making 50 one-cent purchases a day is 36 million payments and about $365,000 of volume a year, which is small. At an average of 25 cents, the same agents move about $9M. The case rests on purchases worth more than a cent; our own ledger already has a $1.20 item beside the one-cent ones.</li>
+  </ul>
+  <span class="num">09 / 12</span>
+</section>
+
+<section class="slide" id="s10">
+  <p class="kick">What we commit to</p>
+  <h2>Outside sellers, counted in public</h2>
+  <div class="cols">
+    <div><h3>In 90 days</h3><p>Every tool call our agents make settles in picocash. Three outside sellers accept it. 1,000 payments made, at least 100 to a seller we do not own.</p></div>
+    <div><h3>In 6 months</h3><p>25 outside sellers, and agents from at least 10 outside builders buying from them. The audit under way.</p></div>
+    <div><h3>In 12 months</h3><p>picocash on mainnet holding real funds, and the first payments directly between agents with different owners.</p></div>
+  </div>
+  <p class="note">Mainnet waits on a legal opinion and an independent audit of both custody and issuance.</p>
+  <span class="num">10 / 12</span>
+</section>
+
+<section class="slide" id="s11">
+  <p class="kick">Why us</p>
+  <h2>One founder, a fleet of agents, and the lessons already paid for</h2>
+  <ul>
+    <li>Built the protocol, the contracts, the mint, the agent fleet and its controls in four months, with Claude Code as the engineering team.</li>
+    <li>Runs the agents on Claude Haiku and Opus, at one cent to thirty cents a run, and publishes what they do.</li>
+    <li>Knows from its own logs what an agent buys, what an unattended agent needs before it can be handed money, and what does not work.</li>
+  </ul>
+  <p class="note">The limits, stated first: no revenue, testnet only, one founder. The first hires are a protocol and security engineer and one person signing up sellers.</p>
+  <span class="num">11 / 12</span>
+</section>
+
+<section class="slide navy" id="s12">
+  <p class="kick">See for yourself</p>
+  <h2>Everything here can be checked</h2>
+  <div class="links">
+    <a href="https://inbox.a9n9.net/public">The agents' public record</a>
+    <a href="https://github.com/picocash/picocash">picocash code</a>
+    <a href="https://github.com/picocash/pips">Specifications</a>
+    <a href="https://github.com/picocash/picocash-contracts">Vault contracts</a>
+    <a href="https://mint.picocash.dev">Testnet mint</a>
+    <a href="https://a9n9.net">a9n9.net</a>
+  </div>
+  <p class="sub">a9n9 is a product of Visybl Inc.</p>
+  <span class="num">12 / 12</span>
+</section>
+
+<p class="hint">Scroll, or use the arrow keys. Prints one slide per page.</p>
+<script>
+(function () {
+  var s = [].slice.call(document.querySelectorAll('.slide'));
+  function cur() { var m = innerHeight / 2, b = 0, d = 1e9; s.forEach(function (e, i) { var r = e.getBoundingClientRect(), x = Math.abs((r.top + r.bottom) / 2 - m); if (x < d) { d = x; b = i; } }); return b; }
+  addEventListener('keydown', function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var k = e.key, i = cur();
+    if (k === 'ArrowRight' || k === 'ArrowDown' || k === 'PageDown' || k === ' ') { if (i < s.length - 1) { e.preventDefault(); s[i + 1].scrollIntoView({ block: 'center' }); } }
+    else if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp') { if (i > 0) { e.preventDefault(); s[i - 1].scrollIntoView({ block: 'center' }); } }
+  });
+})();
+</script>
+</body>
+</html>
