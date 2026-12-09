@@ -67,7 +67,7 @@ else if (p.cmd === 'findall') {
   let file = `${HOME}/state/datasets/findall-${Date.now()}.json`;
   try { fs.mkdirSync(`${HOME}/state/datasets`, { recursive: true }); fs.writeFileSync(file, JSON.stringify({ request: p.body, result: res }, null, 1)); } catch (e) { file = `NOT SAVED (${e.code ?? e.message}): copy the matched list below into your workspace now`; }
   const cands = res.candidates ?? [];
-  summary = { file, findall_id: res.run?.findall_id ?? null, status: res.run?.status, matched: cands.filter((c) => c.match_status === 'matched').map((c) => ({ name: c.name, url: c.url, description: cut(c.description ?? '', 200) })), candidates: cands.length, note: res.note ?? null };
+  summary = { file, findall_id: res.run?.findall_id ?? res.findall_id ?? null, status: res.run?.status, matched: cands.filter((c) => c.match_status === 'matched').map((c) => ({ name: c.name, url: c.url, description: cut(c.description ?? '', 200) })), candidates: cands.length, note: res.note ?? null };
 } else if (p.cmd === 'monitor') {
   if (res.monitor_id) { const mons = rd(MON, []); mons.push({ monitor_id: res.monitor_id, query: p.body.query, frequency: p.body.frequency, label: p.body.label ?? null, created: new Date().toISOString(), active: true }); fs.writeFileSync(MON, JSON.stringify(mons, null, 1)); }
   summary = { monitor_id: res.monitor_id, status: res.status, frequency: res.frequency, note: res.note };

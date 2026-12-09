@@ -311,7 +311,9 @@ export async function createToolsApp(opts: ToolsOptions) {
           const start = await parallel('/v1beta/findall/runs', { method: 'POST', body: JSON.stringify(parallelFindAllRequest(body)) });
           const sj = (await start.json().catch(() => ({}))) as { findall_id?: string; error?: unknown };
           if (!start.ok || !sj.findall_id) return Response.json({ error: 'findall failed to start', detail: sj.error ?? null }, { status: 502 });
-          const deadline = Date.now() + 240_000;
+          // 70 s, not 4 minutes: through the public address the edge gives up at about 100 s (HTTP 524) and the caller then loses
+          // the paid run's id (agent003 469a315194, 2026-12-09). The run goes on at the vendor; GET /v1/findall/<id>/result reads it free.
+          const deadline = Date.now() + 70_000;
           while (Date.now() < deadline) {
             await new Promise((r) => setTimeout(r, 6000));
             const st = (await parallel(`/v1beta/findall/runs/${sj.findall_id}`, { timeoutMs: 20_000 }).then((r) => r.json()).catch(() => ({}))) as { status?: { is_active?: boolean; status?: string } };
@@ -319,7 +321,7 @@ export async function createToolsApp(opts: ToolsOptions) {
           }
           const res = await parallel(`/v1beta/findall/runs/${sj.findall_id}/result`, { timeoutMs: 30_000 });
           const rj = (await res.json().catch(() => ({}))) as { run?: { status?: { is_active?: boolean } }; candidates?: unknown[] };
-          return Response.json({ ...rj, note: rj.run?.status?.is_active ? 'still running after 4 minutes: this is a snapshot; candidates may still be generated' : undefined }, { status: res.ok ? 200 : res.status });
+          return Response.json({ ...rj, findall_id: sj.findall_id, note: rj.run?.status?.is_active ? `still running after 70 seconds: this is a snapshot. Read the full list later, free, with findall-result ${sj.findall_id}` : undefined }, { status: res.ok ? 200 : res.status });
         }
         if (tool.name === 'monitor') {
           const res = await parallel('/v1/monitors', { method: 'POST', body: JSON.stringify(parallelMonitorRequest(body)) });
