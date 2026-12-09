@@ -47,6 +47,10 @@
     </script>
 
     {{!-- This tag outputs all your advanced SEO meta, structured data, and other important settings, it should always be the last tag before the closing head tag --}}
+    {{!-- A visitor who lands on /#/portal/signup (links in posts elsewhere use it) got Ghost's own sign-up popup on top of the
+          site's join box: name + email, then a link mail instead of the 6-digit code. Rewritten before Portal reads the address,
+          so the site's own box (#join) is the only one that opens (agent003 bb31534ea3, 2026-12-09). --}}
+    <script>if (location.hash === '#/portal/signup') { try { history.replaceState(null, '', location.pathname + location.search + '#join'); } catch (e) { location.hash = '#join'; } }</script>
     {{ghost_head}}
 
 </head>
