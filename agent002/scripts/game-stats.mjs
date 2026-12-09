@@ -64,7 +64,8 @@ export function gameStats(dataDir = GAME_DATA, { any = process.env.GAME_STATS_AN
     if (e.e === 'rail') (s.rail ??= []).push([String(e.t).slice(0, 10), e.did, typeof e.game === 'string' && /^[a-z0-9-]{1,24}$/.test(e.game) ? e.game : 'other']);
     if (e.c) s.c = e.c; if (e.dev && !s.dev) s.dev = e.dev; if (e.e === 'view') { s.view = 1; if (s.tag == null) { s.tag = typeof e.src === 'string' && /^[a-z0-9-]{1,24}$/.test(e.src) ? e.src : ''; s.host = typeof e.ref === 'string' ? e.ref.toLowerCase().replace(/[^a-z0-9.-]/g, '').slice(0, 60) : ''; s.touch = e.touch === true; } if (e.visits === 1) s.fresh = 1; if (s.vt == null) { s.vt = Date.parse(e.t) || 0; s.vk = `${e.w}x${e.h}`; } if (typeof e.src === 'string' && /^[a-z0-9-]{1,24}$/.test(e.src)) s.src = e.src; else if (!s.src && typeof e.ref === 'string' && e.ref) { const h = refTag(e.ref); if (h) s.src = h; } }
     else if (e.e === 'start') { s.start = 1; const n = LV(e.level); ((s.lv ??= {})[n] ??= { started: 0, plated: 0 }).started += 1; } else if (e.e === 'plated' && e.official !== false) { s.plated += 1; const n = LV(e.level); ((s.lv ??= {})[n] ??= { started: 0, plated: 0 }).plated += 1; } else if (e.e === 'share') { s.share += 1; const v = typeof e.via === 'string' && /^[a-z]{1,12}$/.test(e.via) ? e.via : 'other'; (s.via ??= {})[v] = (s.via[v] ?? 0) + 1; } else if (e.e === 'claim' && e.step === 'pin' && e.ok) s.claim = 1;
-    else if (e.e === 'heard' && typeof e.a === 'string' && /^[a-z]{1,8}$/.test(e.a)) s.heard = e.a; }
+    else if (e.e === 'heard' && typeof e.a === 'string' && /^[a-z]{1,8}$/.test(e.a)) s.heard = e.a;
+    if (e.e === 'claim' && typeof e.step === 'string') { const c = (s.cl ??= { t: String(e.t) }); if (e.step === 'offered' || e.step === 'seen' || e.step === 'name' || e.step === 'skipname') c[e.step] = 1; else if (e.step === 'code' && e.ok) c.code = 1; else if (e.step === 'pin' && e.ok) c.pin = 1; } }
   // heard:<answer> = sessions that answered the optional end-screen "Where did you hear about this game?" (site|search|ai|friend|other|skip)
   // newcomers = visits from a browser on its first ever visit (the page's own local counter = 1): the nearest thing to 'people' without an id
   const zero = () => ({ visits: 0, newcomers: 0, started: 0, plated: 0, shared: 0, claimed: 0 }); const by = { all: zero(), agent: zero() };
@@ -110,6 +111,13 @@ export function gameStats(dataDir = GAME_DATA, { any = process.env.GAME_STATS_AN
   const rail = { shown: 0, clicks: 0, clicksByGame: {}, byDay: {} };
   for (const s of sessions.values()) { if (!s.rail || s.tag === 'selftest' || s.src === 'selftest') continue;
     for (const [day, did, game] of s.rail) { const d = (rail.byDay[day] ??= { shown: 0, clicks: 0 }); if (did === 'shown') { rail.shown += 1; d.shown += 1; } else if (did === 'click') { rail.clicks += 1; d.clicks += 1; rail.clicksByGame[game] = (rail.clicksByGame[game] || 0) + 1; } } }
+  // funnel.claim (agent002 6405e67924): the score-screen claim as steps, per visit, players only, split at the moment the board name
+  // moved in front of the email (game af4e04b, live 2026-12-09 01:22Z). A visit is placed by the time its claim box was first offered.
+  { const CUT = '2026-12-09T01:22:00Z', z = () => ({ offered: 0, seen: 0, named: 0, skippedName: 0, emailTyped: 0, confirmed: 0 }), claim = { nameFirstSince: CUT, before: z(), after: z(),
+      meaning: 'visits, not rounds. offered = a signed-out player finished a round and the claim box was put on the score screen; seen = at least half of it was on screen; named = typed a board name and pressed Next (exists only after the change); skippedName = took the link "No board, just email me the recipe"; emailTyped = an email was accepted and a code sent; confirmed = the code was right (this is the "claimed" in game stats). Before the change the box asked for the email first, so named and skippedName are 0 there.' };
+    for (const s of sessions.values()) { if (!s.cl || s.tag === 'selftest') continue; const b = claim[s.cl.t >= CUT ? 'after' : 'before'];
+      b.offered += s.cl.offered ? 1 : 0; b.seen += s.cl.seen ? 1 : 0; b.named += s.cl.name ? 1 : 0; b.skippedName += s.cl.skipname ? 1 : 0; b.emailTyped += s.cl.code ? 1 : 0; b.confirmed += s.cl.pin ? 1 : 0; }
+    funnel.claim = claim; }
   return { files: files.length, firstDay: files[0]?.slice(0, 10) ?? null, lastDay: files.at(-1)?.slice(0, 10) ?? null, countedOnlyPublic: !any, by, sharePage, rail, funnel, plateRecords };
 }
 if (import.meta.url === `file://${process.argv[1]}`) console.log(JSON.stringify(gameStats(), null, 1));
