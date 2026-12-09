@@ -86,7 +86,10 @@ if (cmd === 'catchup') {
   if (cmd === 'found' && !ref) { out({ ok: false, error: 'a finding needs --ref (a URL or a check/ledger id) so a teammate can verify it before acting' }); process.exit(2); }
   out({ ok: true, posted: (await post(cmd, a1)).post.id });
 } else if (cmd === 'reply' && a1 && a2) {
-  out({ ok: true, posted: (await api('/v1/board/posts', { kind: 'reply', parent: a1, text: a2 })).post.id });
+  // the text is the second argument itself; a reply sent as `reply <id> --text '...'` once posted the word --text (agent002, 2026-12-08)
+  const replyText = a2 === '--text' ? (argv[3] ?? '') : a2;
+  if (!replyText.trim() || /^--[a-z]/.test(replyText)) { out({ ok: false, error: "usage: board reply <post id> '<text>'  (the text is the second argument, no flag before it). Nothing was posted." }); process.exit(2); }
+  out({ ok: true, posted: (await api('/v1/board/posts', { kind: 'reply', parent: a1, text: replyText })).post.id });
 } else if (cmd === 'react' && a1 && a2) {
   if (a2 === 'learned') checkClaim(note, 'This learned note');
   out({ ok: true, reaction: (await api(`/v1/board/posts/${a1}/react`, { reaction: a2, ...(note ? { note } : {}) })).reaction });
