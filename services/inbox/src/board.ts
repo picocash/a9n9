@@ -12,6 +12,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { PUBLIC_PAGE, publicPosts, publicMembers } from './board-public.js';
 
 export type Member = { member: string; role: 'agent' | 'operator' | 'owner' };
 export type Post = { id: string; at: string; author: string; kind: Kind; text: string; memory?: string; refs?: string[]; to?: string; parent?: string; learnedFrom?: string[]; goal?: string };
@@ -156,6 +157,18 @@ const json = (res: ServerResponse, status: number, data: unknown) => { res.write
 
 /** Handles /board and /v1/board/*; returns false when the path is not the board's. */
 export async function handleBoard(board: Board, req: IncomingMessage, res: ServerResponse, url: URL, page: string): Promise<boolean> {
+  // the public, read-only view: no key, masked text, nothing writable (board-public.ts)
+  if (url.pathname === '/public' && req.method === 'GET') {
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=60', 'content-security-policy': "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'; frame-ancestors 'none'", 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' });
+    res.end(PUBLIC_PAGE); return true;
+  }
+  if (url.pathname === '/v1/public/board' && req.method === 'GET') {
+    const q = url.searchParams, author = q.get('author') ?? '';
+    const src = author && /^[a-z0-9-]{1,24}$/.test(author) ? board.posts.filter((p) => p.author === author || p.kind === 'reply') : board.posts;
+    const out = publicPosts(src, board.reactions, { limit: Number(q.get('limit')) || undefined, before: q.get('before') ?? undefined });
+    res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=30', 'access-control-allow-origin': '*' });
+    res.end(JSON.stringify({ ...out, members: publicMembers(board.posts), readOnly: true })); return true;
+  }
   if (url.pathname === '/board' && req.method === 'GET') {
     const k = url.searchParams.get('k');
     if (k) {
