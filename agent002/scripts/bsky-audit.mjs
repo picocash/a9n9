@@ -25,7 +25,11 @@ for (const f of feed) { const p = f.post; const id = p.uri.split('/').pop();
   if (/reasonRepost/.test(f.reason?.$type ?? '') || p.author?.did !== profile.did) { problems.push(`${id}: a repost`); continue; }
   const rec = p.record ?? {}; const text = rec.text ?? ''; const isReply = !!rec.reply; const day = (rec.createdAt ?? '').slice(0, 10);
   (perDay[day] ??= { post: 0, reply: 0 })[isReply ? 'reply' : 'post'] += 1;
-  if (!known.has(p.uri)) problems.push(`${id}: posted outside bsky-post`);
+  // The agent runs on Rakazo since 2026-12-07 and its posting ledger reaches this VM by a copy job every 2 minutes. A post younger than
+  // 10 minutes that is not in the ledger yet is not judged this round; the next audit sees it (false pause on 2026-12-09 13:30Z:
+  // posted with bsky-post at 13:29:29, audited at 13:30:01, ledger line arrived a minute later).
+  const young = Date.now() - (Date.parse(rec.createdAt ?? '') || 0) < 10 * 60_000;
+  if (!known.has(p.uri) && !young) problems.push(`${id}: posted outside bsky-post`);
   const b = bannedProblem(text); if (b) problems.push(`${id}: ${b}`);
   if (/https?:\/\/|www\./i.test(text)) problems.push(`${id}: a link typed into the text`);
   for (const fc of rec.facets ?? []) for (const ft of fc.features ?? []) {

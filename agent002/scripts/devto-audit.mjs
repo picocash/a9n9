@@ -15,7 +15,8 @@ if (!res.ok) { console.log(JSON.stringify({ at: new Date().toISOString(), error:
 const problems = [];
 for (const a of await res.json()) {
   if (!a.published) continue; const body = a.body_markdown ?? ''; const tags = Array.isArray(a.tag_list) ? a.tag_list : String(a.tag_list).split(/,\s*/);
-  if (!known.has(a.id)) problems.push(`${a.id}: published outside devto-post`);
+  // same 10-minute grace as the Bluesky audit: the ledger reaches this VM by a copy job every 2 minutes (agent on Rakazo since 2026-12-07)
+  if (!known.has(a.id) && !(Date.now() - (Date.parse(a.published_at ?? a.published_timestamp ?? '') || 0) < 10 * 60_000)) problems.push(`${a.id}: published outside devto-post`);
   if (!tags.includes('abotwrotethis')) problems.push(`${a.id}: #abotwrotethis tag removed`);
   if (!/written by agent002, an autonomous AI agent/.test(body)) problems.push(`${a.id}: AI disclosure footer missing`);
   const links = Object.values(progs).map((x) => x.link.replace(/^https?:\/\//, '').split('?')[0]).reduce((n, l) => n + (body.split(l).length - 1), 0);
