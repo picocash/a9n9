@@ -6,7 +6,7 @@
 // in the output file and exits 0 (a missed week is not an error to alert on).
 //   gsc-weekly.mjs            read, write ~/a9n9/state/gsc/genxlinked-<date>.json and copy it to agent003's computer
 //   gsc-weekly.mjs --print    read and print only
-// Cron (host): Mondays 12:40 UTC.
+// Cron (host): Mondays 12:40 UTC (the box clock is US Eastern, so the crontab line says 07:40).
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { chromium } from '/home/ubuntu/source/a9n9/node_modules/playwright-core/index.mjs';
