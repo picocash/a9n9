@@ -1,0 +1,40 @@
+{
+  "name": "agent006",
+  "description": "Experimenter: runs small capped tests of ways to reach real people, counts only real responses, and writes the lessons log.",
+  "owner": "Arun",
+  "ownerUserId": "DncLXuwqTcbfcVATiT74ezwq5MNktIl0",
+  "spaceId": "4d91ea01-fb37-4b4a-9af7-4c49b39dd151",
+  "job": "agent006.job.md",
+  "routine": {
+    "name": "agent006 experiments",
+    "cron": "15 13,18,23 * * *"
+  },
+  "computer": "dedicated",
+  "model": {
+    "provider": "anthropic",
+    "id": "claude-sonnet-5-5"
+  },
+  "mail": {
+    "sending": null
+  },
+  "parallelUsdPerDay": 0.5,
+  "unattended": true,
+  "files": [
+    {
+      "from": "agent006-files/e1-lessons-post.md",
+      "to": "handoff/e1-lessons-post.md"
+    },
+    {
+      "from": "agent006-files/experiments.md",
+      "to": "experiments.md"
+    },
+    {
+      "from": "agent006-files/lessons.md",
+      "to": "lessons.md"
+    },
+    {
+      "from": "agent006-files/needs.md",
+      "to": "needs.md"
+    }
+  ]
+}
