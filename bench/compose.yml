@@ -1,0 +1,43 @@
+# One BackOfficeBench company running on this box for practice (agent006 experiment E4). `bench.sh up <task>` fills the env.
+# main = the desk the agent works in (reached only through the tools service's box door); roomdesk = the benchmark's own
+# grader, which holds the answer key and is never reachable from main except through `desk submit`.
+name: bob
+services:
+  main:
+    image: bob-desk:${BOB_TASK}
+    container_name: bob-desk
+    restart: unless-stopped
+    depends_on:
+      roomdesk: { condition: service_healthy }
+    environment:
+      BOX_TOKEN: ${BOX_TOKEN}
+      BOX_LOG: /var/log/box/commands.jsonl
+    volumes:
+      - desk:/app/desk
+      - ${BOB_STATE}/log:/var/log/box
+    networks: [default, sandbox]
+    mem_limit: 4g
+    cpus: 2
+  roomdesk:
+    image: bob-room:${BOB_TASK}
+    container_name: bob-room
+    restart: unless-stopped
+    environment:
+      ROOM_FEEDBACK: shown
+      ROOM_STATE: kept
+    volumes:
+      - desk:/desk
+      - ${BOB_STATE}/room-out:/room/out
+    healthcheck:
+      test: ["CMD", "python3", "/opt/room/controller.py", "health", "--port", "8765"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+    networks: [default]
+    mem_limit: 1g
+volumes:
+  desk:
+networks:
+  sandbox:
+    external: true
+    name: a9n9-sandbox
