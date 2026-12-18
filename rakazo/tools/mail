@@ -5,6 +5,8 @@
   mail read <id>                    one message
   mail send <to> '<subject>' <file> FIRST message to someone (only if your sending is switched on; daily cap; one per address per 30 days)
   mail reply <id> <file>            answer a message you received (goes to its sender, threaded)
+  mail remind <to> <file>           ONE short reminder (120-900 characters) to an address you wrote to 7+ days ago that never answered;
+                                    the subject is set for you ("Re: " + your first subject); one per address, ever; own daily cap (see caps)
   mail caps                         read-only: emails sent today and this week, slots free now, and when the next one frees (UTC)
   mail done <id> '<note>'           mark a message handled without answering
   mail stop <address> '<note>'      never write to this address again (they said no)
@@ -40,6 +42,7 @@ def main():
     elif c == 'caps': r = call('GET', '/v1/agent/caps')
     elif c == 'read' and len(a) == 2: r = call('GET', '/v1/agent/mail/' + a[1])
     elif c == 'send' and len(a) == 4: r = call('POST', '/v1/agent/pitch', {'to': a[1], 'subject': a[2], 'text': open(a[3]).read()})
+    elif c == 'remind' and len(a) == 3: r = call('POST', '/v1/agent/pitch', {'to': a[1], 'kind': 'reminder', 'text': open(a[2]).read()})
     elif c == 'reply' and len(a) == 3: r = call('POST', f'/v1/agent/mail/{a[1]}/reply', {'text': open(a[2]).read()})
     elif c == 'done' and len(a) == 3: r = call('POST', f'/v1/agent/mail/{a[1]}/done', {'note': a[2]})
     elif c == 'stop' and len(a) == 3: r = call('POST', '/v1/agent/suppress', {'to': a[1], 'note': a[2]})

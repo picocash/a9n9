@@ -30,7 +30,7 @@ interface AgentEnv {
   SENDER_DOMAINS?: string;
   AGENT_SENDING?: string;
 }
-type Sending = { sendAs?: string[]; pitchPerDay?: number; pitchPerWeek?: number; notePerDay?: number; notePerWeek?: number; followPerDay?: number; followPerWeek?: number; footer?: string; mustLink?: string; deny?: string };
+type Sending = { sendAs?: string[]; pitchPerDay?: number; pitchPerWeek?: number; notePerDay?: number; notePerWeek?: number; followPerDay?: number; followPerWeek?: number; remindPerDay?: number; remindPerWeek?: number; footer?: string; mustLink?: string; deny?: string };
 function sendingFor(env: AgentEnv, agent: string): Sending {
   try { return (JSON.parse(env.AGENT_SENDING || '{}') as Record<string, Sending>)[agent] ?? {}; } catch { return {}; }
 }
@@ -165,7 +165,7 @@ async function caps(env: AgentEnv, g: Grant): Promise<Response> {
     return { allowed: true, today, perDay, thisWeek: week, perWeek, freeNow: Math.max(0, Math.min(perDay - today, perWeek - week)), nextFreeAt: waits.length ? waits.sort().at(-1) : 'now', oldestThisWeek: rows[0]?.sent_at ?? null };
   };
   const replied = await env.MAIL_DB.prepare("SELECT COUNT(*) AS n FROM outbound WHERE agent = ?1 AND substr(sent_at, 1, 10) = ?2 AND status = 'sent'").bind(g.agent, day).first<{ n: number }>();
-  return json({ ok: true, agent: g.agent, at: now, dayResetsAt: tomorrow, pitch: bucket(null, s.pitchPerDay, s.pitchPerWeek), note: bucket('note', s.notePerDay, s.notePerWeek), followup: bucket('followup', s.followPerDay, s.followPerWeek),
+  return json({ ok: true, agent: g.agent, at: now, dayResetsAt: tomorrow, pitch: bucket(null, s.pitchPerDay, s.pitchPerWeek), note: bucket('note', s.notePerDay, s.notePerWeek), followup: bucket('followup', s.followPerDay, s.followPerWeek), reminder: bucket('reminder', s.remindPerDay, s.remindPerWeek),
     allMailToday: { sent: replied?.n ?? 0, perDay: DAILY_REPLIES, note: 'the reply cap counts every mail this agent sent today' },
     rule: 'a day is the UTC calendar day; a week is the last 7 x 24 hours; one first-contact mail per address per 30 days' });
 }
@@ -186,18 +186,32 @@ async function pitch(request: Request, env: AgentEnv, g: Grant, p: string): Prom
   // already quoted, credited and linked. Each has its own caps; the one-per-person-per-30-days rule and the stop list cover both.
   // A third bucket (agent002 ask 7736f62bee, 2026-11-28): a follow-up goes only to an address that has already written to this
   // agent, threaded under their last message, at most one per person per 7 days. It is not first contact.
-  const isNote = body.kind === 'note', isFollow = body.kind === 'followup', what = isNote ? 'note' : isFollow ? 'follow-up' : 'pitch';
-  const perDay = (isNote ? s.notePerDay : isFollow ? s.followPerDay : s.pitchPerDay) ?? 0, perWeek = (isNote ? s.notePerWeek : isFollow ? s.followPerWeek : s.pitchPerWeek) ?? perDay * 3;
-  if (!perDay) return json({ error: `${g.agent} is not allowed to send a ${isFollow ? what : 'first-contact ' + what}` }, 403);
+  // A fourth bucket (Arun, 2026-12-18: "revisit and send reminders to existing applied jobs"): a reminder goes to an address this
+  // agent wrote to at least 7 days ago that has never written back. One reminder per address, ever; its subject is "Re: " + the
+  // first message's subject. Someone who answered gets a reply or a follow-up, never a reminder.
+  const isNote = body.kind === 'note', isFollow = body.kind === 'followup', isRemind = body.kind === 'reminder', what = isNote ? 'note' : isFollow ? 'follow-up' : isRemind ? 'reminder' : 'pitch';
+  const perDay = (isNote ? s.notePerDay : isFollow ? s.followPerDay : isRemind ? s.remindPerDay : s.pitchPerDay) ?? 0, perWeek = (isNote ? s.notePerWeek : isFollow ? s.followPerWeek : isRemind ? s.remindPerWeek : s.pitchPerWeek) ?? perDay * 3;
+  if (!perDay) return json({ error: `${g.agent} is not allowed to send a ${isFollow || isRemind ? what : 'first-contact ' + what}` }, 403);
   const sendable = (a: string) => (env.SENDER_DOMAINS || 'a9n9.net').split(',').map((d) => d.trim().toLowerCase()).filter(Boolean).some((d) => a.endsWith(`@${d}`));
   const from = (s.sendAs ?? []).map((a) => a.toLowerCase()).find(sendable);
   if (!from) return json({ error: 'no sending address configured for this agent' }, 503);
   if (g.addresses.includes(to) || to.endsWith('@a9n9.net') || to.endsWith('@genxlinked.com') || to.endsWith('@beatthechefs.com')) return json({ error: 'pitches go to outside people only' }, 422);
   if (/mailer-daemon|no-?reply|postmaster|abuse@/i.test(to)) return json({ error: `will not write to ${to}` }, 422);
-  const subject = String(body.subject ?? '').trim();
+  let subject = String(body.subject ?? '').trim();
   const text = String(body.text ?? '').trim();
+  if (isRemind) {
+    if (text.length < 120 || text.length > 900) return json({ error: 'a reminder is 120-900 characters: short, one new useful line, an easy way to say no' }, 400);
+    const first = await env.MAIL_DB.prepare("SELECT sent_at, subject FROM outbound WHERE agent = ?1 AND lower(to_addr) = ?2 AND mail_id IS NULL AND kind IS NULL AND status = 'sent' ORDER BY sent_at ASC LIMIT 1").bind(g.agent, to).first<{ sent_at: string; subject: string | null }>();
+    if (!first) return json({ error: `you never wrote to ${to}; a reminder goes only to someone you already wrote to` }, 403);
+    if (first.sent_at > new Date(Date.now() - 7 * 86400_000).toISOString()) return json({ error: `you wrote to ${to} on ${first.sent_at.slice(0, 10)}; a reminder is due 7 days after the first message` }, 409);
+    const again = await env.MAIL_DB.prepare("SELECT sent_at FROM outbound WHERE agent = ?1 AND lower(to_addr) = ?2 AND kind = 'reminder' AND status = 'sent' LIMIT 1").bind(g.agent, to).first<{ sent_at: string }>();
+    if (again) return json({ error: `already reminded ${to} on ${again.sent_at.slice(0, 10)}; one reminder per address, ever` }, 409);
+    const wrote = await env.MAIL_DB.prepare(`SELECT received_at FROM mail WHERE lower(from_addr) = ?${g.addresses.length + 1} AND lower(envelope_to) IN ${mine(g)} LIMIT 1`).bind(...g.addresses, to).first<{ received_at: string }>();
+    if (wrote) return json({ error: `${to} wrote to you on ${wrote.received_at.slice(0, 10)}; answer with mail reply, do not send a reminder` }, 409);
+    subject = `Re: ${String(first.subject ?? '').replace(/^(re:\s*)+/i, '').slice(0, 110)}`;
+  }
   if (subject.length < 5 || subject.length > 120) return json({ error: 'subject must be 5-120 characters' }, 400);
-  if (text.length < 200 || text.length > 6000) return json({ error: 'text must be 200-6000 characters: one person, one specific reason' }, 400);
+  if (!isRemind && (text.length < 200 || text.length > 6000)) return json({ error: 'text must be 200-6000 characters: one person, one specific reason' }, 400);
   const mustLink = s.mustLink ?? 'https://(www\\.)?genxlinked\\.com/';
   if (!new RegExp(mustLink).test(text)) return json({ error: `text must link your own page (${mustLink.replace(/\\|\(www\.\)\?/g, '')})` }, 400);
   if (s.deny && new RegExp(s.deny, 'i').test(`${subject}\n${text}`)) return json({ error: 'text names something this sender must never mention (the TV show, a network, a real chef or a newspaper)' }, 422);
@@ -213,8 +227,8 @@ async function pitch(request: Request, env: AgentEnv, g: Grant, p: string): Prom
     const since7 = new Date(Date.now() - 7 * 86400_000).toISOString();
     const recent = await env.MAIL_DB.prepare("SELECT sent_at FROM outbound WHERE agent = ?1 AND lower(to_addr) = ?2 AND kind = 'followup' AND status = 'sent' AND sent_at >= ?3 LIMIT 1").bind(g.agent, to, since7).first<{ sent_at: string }>();
     if (recent) return json({ error: `already followed up with ${to} on ${recent.sent_at.slice(0, 10)}; one follow-up per person per 7 days` }, 409);
-  } else if (prior) return json({ error: `already wrote to ${to} on ${prior.sent_at.slice(0, 10)}; if they reply, answer with mail reply` }, 409);
-  const kind = isNote ? 'note' : isFollow ? 'followup' : null;
+  } else if (prior && !isRemind) return json({ error: `already wrote to ${to} on ${prior.sent_at.slice(0, 10)}; if they reply, answer with mail reply` }, 409);
+  const kind = isNote ? 'note' : isFollow ? 'followup' : isRemind ? 'reminder' : null;
   const count = async (since: string) => (await env.MAIL_DB.prepare("SELECT COUNT(*) AS n FROM outbound WHERE agent = ?1 AND mail_id IS NULL AND status = 'sent' AND sent_at >= ?2 AND " + (kind ? `kind = '${kind}'` : "kind IS NULL")).bind(g.agent, since).first<{ n: number }>())?.n ?? 0;
   const today = await count(now.slice(0, 10)), week = await count(new Date(Date.now() - 7 * 86400_000).toISOString());
   if (today >= perDay) return json({ error: `${what} cap reached (${perDay}/day)` }, 429);
