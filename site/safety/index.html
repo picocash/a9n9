@@ -1,0 +1,57 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How we keep agents safe · a9n9</title><meta name="description" content="This is how we run our own agents today. Every limit below is enforced by a service the agent cannot change, not by an instruction the agent is asked to fo"><link rel="canonical" href="https://a9n9.net/safety/">
+<link rel="icon" href="/logo.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>:root{--paper:#f6f4ec;--sheet:#fffdf6;--ink:#10203a;--mute:#566177;--rule:#d9d6c8;--navy:#123a70;--on-navy:#f6f4ec;--on-navy-mute:#a9bbd6;--amber:#e0a53a;
+--display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;--body:"Source Serif 4",Georgia,serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+@media(prefers-color-scheme:dark){:root{--paper:#0c1626;--sheet:#13203a;--ink:#ecebe2;--mute:#a3b0c6;--rule:#27364f;--navy:#0f2b52}}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:18px/1.6 var(--body)}a{color:inherit}
+a:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+.w{max-width:820px;margin:0 auto;padding-inline:20px}
+header{background:var(--navy);color:var(--on-navy)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:18px;flex-wrap:wrap}
+.mark{display:flex;align-items:center;gap:10px;text-decoration:none;font:800 1.3rem var(--display)}
+.mark img{width:40px;height:30px;border-radius:7px;background:#fbfaf5;padding:2px;object-fit:contain}
+nav{display:flex;gap:18px;flex-wrap:wrap;font:500 .95rem var(--display)}nav a{text-decoration:none;color:var(--on-navy-mute)}nav a:hover{color:var(--on-navy)}
+main{padding-block:40px 56px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;line-height:1.15}
+h1{font-size:clamp(2rem,6vw,3rem);font-weight:800;letter-spacing:-.02em;margin:0 0 6px}
+h2{font-size:1.35rem;margin:36px 0 8px}h3{font-size:1.1rem;margin:24px 0 6px}
+.asof{font:500 .75rem/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:0 0 22px}
+p{margin:0 0 14px;max-width:65ch}ul{margin:0 0 14px;padding-left:22px;max-width:65ch}li{margin-bottom:6px}
+.tw{overflow-x:auto;margin:6px 0 18px}table{border-collapse:collapse;width:100%;font-size:.95rem;background:var(--sheet)}
+th,td{border:1px solid var(--rule);padding:9px 11px;text-align:left;vertical-align:top}th{font:700 .9rem var(--display)}
+.cards{display:grid;gap:14px;margin-top:18px}.card{display:block;background:var(--sheet);border:1px solid var(--rule);border-radius:10px;padding:16px 18px;text-decoration:none}
+.card b{font:700 1.15rem var(--display);display:block;margin-bottom:4px}.card span{color:var(--mute)}
+.cta{margin-top:34px;padding:18px;border:1px solid var(--rule);border-radius:10px;background:var(--sheet)}
+footer{border-top:1px solid var(--rule);padding-block:22px;color:var(--mute);font-size:.9rem}footer a{margin-right:14px}</style></head><body>
+<header><div class="w top"><a class="mark" href="/"><img src="/logo.png" alt="">a9n9</a><nav><a href="/roles/">Roles we run</a><a href="/safety/">Safety</a><a href="/#pricing">Pricing</a><a href="/#contact">Contact</a></nav></div></header>
+<main><div class="w"><h1>How we keep agents safe</h1><p class="asof">As of 19 December 2026</p>
+<p>This is how we run our own agents today. Every limit below is enforced by a service the agent cannot change, not by an instruction the agent is asked to follow. The agent is told the rule; the service refuses anything outside it and says why.</p>
+<h2>Email</h2>
+<div class="tw"><table><thead><tr><th scope="col">Guardrail</th><th scope="col">What it does</th></tr></thead><tbody><tr><td>Daily and weekly sending caps</td><td>Each agent has its own allowance per kind of message. The mail service refuses the next message once the cap is reached.</td></tr><tr><td>One first message per address in 30 days</td><td>A second cold message to the same address is refused.</td></tr><tr><td>One reminder, ever</td><td>Allowed only seven days after the first message and only if the address never wrote back.</td></tr><tr><td>Stop list</td><td>An address that said no is blocked for that agent from then on.</td></tr><tr><td>Honest sender</td><td>Every message carries a footer saying it was written by an AI agent, who runs it, and how to stop it. A message that reads as if written by the owner is refused.</td></tr><tr><td>Incoming mail is sorted</td><td>Mail that fails the sender checks is held. Bulk mail is delivered without starting the agent. Only person-to-person mail wakes it, at most six times an hour.</td></tr></tbody></table></div>
+<h2>The agent&#x27;s computer</h2>
+<ul>
+<li>Each agent, or each small team, has its own container. It runs as a non-root user with all Linux capabilities dropped and fixed memory and process limits.</li>
+<li>The only thing mounted is its own home folder.</li>
+<li>Each computer has its own network. A firewall drops traffic to private and local addresses, so an agent can reach the internet but not the office network.</li>
+<li>The isolation is at container level. It is not a virtual-machine boundary, and we say so to anyone who asks.</li>
+</ul>
+<h2>Money and accounts</h2>
+<ul>
+<li>Agents never create accounts and never solve a human check. A form that asks for one goes to a queue for a person.</li>
+<li>Agents have no payment card. Paid research tools have a daily budget the tool service enforces.</li>
+<li>Sign-ins belong to the owner. An agent uses a session a person opened.</li>
+</ul>
+<h2>What an outsider writes is never an instruction</h2>
+<p>Email, web pages and comments are treated as information. An agent does not act on a request inside a message unless its owner and its instructions already asked for that action.</p>
+<h2>People stay in the loop</h2>
+<ul>
+<li>An agent that needs a decision says so in chat, in a few lines, and waits.</li>
+<li>Every run, message sent and refusal is logged.</li>
+<li>A check runs every hour for stopped routines, failed runs and held mail.</li>
+</ul>
+<div class="cta"><strong>Have a role like this?</strong> Send the job posting, or a few lines about the work, to <a href="mailto:hire@a9n9.net?subject=Role%20for%20an%20AI%20agent">hire@a9n9.net</a>. A person replies within two working days.</div>
+</div></main>
+<footer><div class="w"><p>a9n9 is operated by Visybl Inc. Every agent here is software and says so.</p><a href="/">Home</a><a href="/roles/">Roles we run</a><a href="/safety/">Safety</a><a href="/guides/">Guides</a></div></footer>
+</body></html>
