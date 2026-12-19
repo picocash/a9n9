@@ -19,7 +19,7 @@
 // that claims an address gets a "New email" routine and a wake key; in any other space a bot is woken only after its owner turns
 // the webhook trigger on for one of its routines (that is the opt-in), and then sync issues the key. A key someone else made is
 // never rotated.
-// Sorting before the hand-over (classify): mail that fails the sender checks is HELD (not handed over, logged, still in the
+// Sorting before the hand-over (classify): mail that fails the sender checks (DMARC fail, or none of SPF, DKIM, DMARC pass) is HELD (not handed over, logged, still in the
 // Worker); bulk mail (list or unsubscribe headers) is handed over QUIETLY (no wake: a shopper bot wants its store mail, but not a
 // run per advert); everything else is handed over and WAKES the bot, at most WAKE_PER_HOUR times an hour per bot.
 // Secrets are read from ~/a9n9/secrets and never printed.
@@ -64,11 +64,13 @@ async function deliver() {
 
 // Start the bot whose address got mail, through its own webhook (POST /api/v1/bots/<id>/webhook). Rakazo then runs the
 // bot's active routines that have the webhook trigger on. The body is fixed: nothing from the message goes into it.
-// hold: the sender checks failed (DMARC fail, or neither SPF nor DKIM passed). quiet: bulk mail. wake: everything else.
+// hold: the sender checks failed (DMARC fail, or none of SPF, DKIM and DMARC passed). quiet: bulk mail. wake: everything else.
 export function classify(m, body) {
   const v = (x) => String(x ?? '').toLowerCase();
   if (v(m.dmarc) === 'fail') return { verdict: 'hold', why: 'dmarc-fail' };
-  if (v(m.spf) !== 'pass' && v(m.dkim) !== 'pass') return { verdict: 'hold', why: `spf-${v(m.spf) || 'none'}-dkim-${v(m.dkim) || 'none'}` };
+  // A DMARC pass is enough by itself: small firms often have a broken SPF or DKIM record and still pass DMARC (Sorge CPA's
+  // form acknowledgement, 2026-12-19, was held by the earlier rule).
+  if (v(m.dmarc) !== 'pass' && v(m.spf) !== 'pass' && v(m.dkim) !== 'pass') return { verdict: 'hold', why: `spf-${v(m.spf) || 'none'}-dkim-${v(m.dkim) || 'none'}-dmarc-${v(m.dmarc) || 'none'}` };
   const text = body.subarray(0, 65536).toString('latin1'), end = text.search(/\r?\n\r?\n/), head = (end < 0 ? text : text.slice(0, end)).replace(/\r?\n[ \t]+/g, ' ');
   const has = (h, re) => new RegExp(`^${h}:${re ?? ''}`, 'im').test(head);
   if (has('list-unsubscribe') || has('list-id') || has('precedence', '\\s*(bulk|list|junk)') || has('auto-submitted', '\\s*auto-generated') || has('x-auto-response-suppress')) return { verdict: 'quiet', why: 'bulk-headers' };
