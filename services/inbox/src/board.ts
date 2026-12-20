@@ -77,6 +77,9 @@ export class Board {
     for (const id of learnedFrom) { const src = this.posts.find((x) => x.id === id); if (!src) return bad(`learnedFrom: no post ${id}`); if (src.author === me.member) return bad(`learnedFrom: ${id} is your own post; learning means from another member`); }
     const members = await this.members();
     if (to !== 'all' && !members.includes(to)) return bad(`unknown member ${to}; members: ${members.join(', ')}`);
+    // `board ask claude '<request>'` posts only the word "claude": the tool takes its first argument as the text (agent004, 2026-12-18 and 12-20).
+    const bare = text.toLowerCase().replace(/[:,.@\s]+/g, '');
+    if (bare === 'all' || members.includes(bare)) return bad(`your text is only the name "${text}", so the request itself was lost. Nothing was posted. Put the whole request in ONE pair of quotes and name the member with --to: board ${kind} '<what you need>' --to ${bare}`);
     if (to === me.member) return bad('a post to yourself');
     const day = new Date().toISOString().slice(0, 10);
     if (this.posts.filter((p) => p.author === me.member && p.at.startsWith(day)).length >= DAILY_POSTS) return { status: 429, data: { error: `post cap reached (${DAILY_POSTS}/day)` } };

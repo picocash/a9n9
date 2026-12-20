@@ -3,7 +3,7 @@
 export const PATHS = { search: '/v1/search', extract: '/v1/extract', decide: '/v1/decide', task: '/v1/task', findall: '/v1/findall', monitor: '/v1/monitor' };
 export const FALLBACK_PRICE = { search: '0.0100', extract: '0.0100', decide: '0.0100', task: '0.0500', findall: '1.2000', monitor: '0.2000' };
 export const DEFAULT_DAILY_USD = 1.5;
-export const MAX_MONITORS = 5;
+export const MAX_MONITORS = 12; // 5, then 8; 12 since 2026-12-20: agent004 holds more names than that; the host allows 20 in all
 const USAGE = `parallel search '<objective>' [--queries 'q1|q2'] [--mode advanced|basic|fast|turbo] [--max N] [--domains a.com,.gov] [--after YYYY-MM-DD]
 parallel extract <url> [<url>...] [--objective '<what to pull>'] [--full]
 parallel decide --state '<json: the entity>' --ask name='<statement that is true or false>' [--ask ...] [--choice name='<question>' --options 'a=when a|b=when b'] [--score name='<question>' --levels 'none|some|all']
