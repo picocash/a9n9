@@ -116,7 +116,9 @@ export async function handleAgent(request: Request, env: AgentEnv, url: URL): Pr
     if (!to || /mailer-daemon|no-?reply|postmaster/i.test(to)) return json({ error: `will not reply to ${to || 'an empty sender'}` }, 422);
     if (g.addresses.includes(to.toLowerCase())) return json({ error: 'will not reply to its own address' }, 422);
     const day = now.slice(0, 10);
-    const sent = await env.MAIL_DB.prepare("SELECT COUNT(*) AS n FROM outbound WHERE agent = ?1 AND substr(sent_at, 1, 10) = ?2 AND status = 'sent'").bind(g.agent, day).first<{ n: number }>();
+    // Replies only (mail_id set). Until 2026-12-21 this counted every mail the agent sent that day, so an agent that had used its
+    // 20 first emails could not answer a person who wrote back until midnight UTC.
+    const sent = await env.MAIL_DB.prepare("SELECT COUNT(*) AS n FROM outbound WHERE agent = ?1 AND substr(sent_at, 1, 10) = ?2 AND status = 'sent' AND mail_id IS NOT NULL").bind(g.agent, day).first<{ n: number }>();
     if ((sent?.n ?? 0) >= DAILY_REPLIES) return json({ error: `reply cap reached (${DAILY_REPLIES}/day)` }, 429);
     if (!env.EMAIL) return json({ error: 'sending is not configured' }, 503);
     // Reply from the address it was sent to when that domain can send; otherwise from the agent's own sending address
@@ -164,10 +166,10 @@ async function caps(env: AgentEnv, g: Grant): Promise<Response> {
     if (week >= perWeek) waits.push(new Date(Date.parse(rows[week - perWeek]!.sent_at) + 7 * 86400_000).toISOString());
     return { allowed: true, today, perDay, thisWeek: week, perWeek, freeNow: Math.max(0, Math.min(perDay - today, perWeek - week)), nextFreeAt: waits.length ? waits.sort().at(-1) : 'now', oldestThisWeek: rows[0]?.sent_at ?? null };
   };
-  const replied = await env.MAIL_DB.prepare("SELECT COUNT(*) AS n FROM outbound WHERE agent = ?1 AND substr(sent_at, 1, 10) = ?2 AND status = 'sent'").bind(g.agent, day).first<{ n: number }>();
+  const replied = await env.MAIL_DB.prepare("SELECT COUNT(*) AS n FROM outbound WHERE agent = ?1 AND substr(sent_at, 1, 10) = ?2 AND status = 'sent' AND mail_id IS NOT NULL").bind(g.agent, day).first<{ n: number }>();
   return json({ ok: true, agent: g.agent, at: now, dayResetsAt: tomorrow, pitch: bucket(null, s.pitchPerDay, s.pitchPerWeek), note: bucket('note', s.notePerDay, s.notePerWeek), followup: bucket('followup', s.followPerDay, s.followPerWeek), reminder: bucket('reminder', s.remindPerDay, s.remindPerWeek),
-    allMailToday: { sent: replied?.n ?? 0, perDay: DAILY_REPLIES, note: 'the reply cap counts every mail this agent sent today' },
-    rule: 'a day is the UTC calendar day; a week is the last 7 x 24 hours; one first-contact mail per address per 30 days' });
+    reply: { today: replied?.n ?? 0, perDay: DAILY_REPLIES, freeNow: Math.max(0, DAILY_REPLIES - (replied?.n ?? 0)), note: 'answers to people who wrote to you (mail reply). Its own cap: first emails, notes, follow-ups and reminders do not use it, and it does not block them.' },
+    rule: 'a day is the UTC calendar day; a week is the last 7 x 24 hours; one first-contact mail per address per 30 days; each kind of mail has its own cap, so one kind being used up never blocks another' });
 }
 
 const EMAIL_RE = /^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i;
