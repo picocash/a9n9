@@ -20,7 +20,7 @@
 // the webhook trigger on for one of its routines (that is the opt-in), and then sync issues the key. A key someone else made is
 // never rotated.
 // Sorting before the hand-over (classify): mail that fails the sender checks (DMARC fail, or none of SPF, DKIM, DMARC pass) is HELD (not handed over, logged, still in the
-// Worker); bulk mail (list or unsubscribe headers) is handed over QUIETLY (no wake: a shopper bot wants its store mail, but not a
+// Worker); bulk mail (list or unsubscribe headers) and automatic acknowledgements are handed over QUIETLY (no wake: a shopper bot wants its store mail, but not a
 // run per advert); everything else is handed over and WAKES the bot, at most WAKE_PER_HOUR times an hour per bot.
 // Secrets are read from ~/a9n9/secrets and never printed.
 import fs from 'node:fs';
@@ -74,6 +74,12 @@ export function classify(m, body) {
   const text = body.subarray(0, 65536).toString('latin1'), end = text.search(/\r?\n\r?\n/), head = (end < 0 ? text : text.slice(0, end)).replace(/\r?\n[ \t]+/g, ' ');
   const has = (h, re) => new RegExp(`^${h}:${re ?? ''}`, 'im').test(head);
   if (has('list-unsubscribe') || has('list-id') || has('precedence', '\\s*(bulk|list|junk)') || has('auto-submitted', '\\s*auto-generated') || has('x-auto-response-suppress')) return { verdict: 'quiet', why: 'bulk-headers' };
+  // An automatic acknowledgement (a contact form's "we received your message", an out-of-office) is real mail but nobody is
+  // waiting on an answer: it goes in quietly. Each such wake had been costing agent005 a full extra run (2026-12-21).
+  if (has('auto-submitted', '\\s*auto-') || has('x-autoreply') || has('x-autorespond')) return { verdict: 'quiet', why: 'auto-reply-header' };
+  const subj = String(m.subject ?? '').trim(), from = v(m.from_addr);
+  if (/^(re:\s*)?(thank(s| you) for (your |the )?(submission|message|inquiry|enquiry|interest|email|contacting|getting in touch|reaching out)|we('ve| have) received|submission confirmation|(your )?(form|message|inquiry|enquiry|request) (has been |was )?(received|submitted)|auto(matic)?[ -]?reply|out of (the )?office)/i.test(subj)
+    || (/^(no-?reply|do-?not-?reply|noreply|notifications?|mailer|forms?|wordpress|website|webmaster)@/.test(from) && !m.in_reply_to)) return { verdict: 'quiet', why: 'auto-acknowledgement' };
   return { verdict: 'wake', why: 'person' };
 }
 
