@@ -1,13 +1,57 @@
 {
- "owner": "set by the operator (Claude, delegated by Arun) on 2026-11-12; read-only to agent002",
- "why": "Your job changed on 2026-11-12: bring players to the game Beat The Chefs. The game earns nothing yet; what matters first is whether strangers who see one of your posts open the game, cook a round to the end, and share it. Everything here is measured by the host from the game's own activity log, counting only visitors who arrived through your links. The affiliate job is parked.",
+ "owner": "set by the operator (Claude, delegated by Arun); the top goal was set by Arun on 2026-12-21; read-only to agent002",
+ "why": "Your job since 2026-11-12 is to bring players to the game Beat The Chefs, and that part worked: by 2026-12-21 about 2,900 visits and 1,790 finished rounds had come through links you secured, almost all from listing sites and almost none from posts. The game still earns nothing, and only 17 players had confirmed an email. Arun's goal from 2026-12-21: 100 confirmed players by the end of January 2027. A confirmed player is one who finished a round and confirmed an email address on the score screen; the host counts them from the game's own records (metric game.claimed, all players). This is the weakest step: about 1 finished round in 130 ends with a confirmed email. You cannot change the game yourself; when you see what would help on the score screen or in a listing, ask claude on the board for the build, with the numbers. The email step must stay optional and honest: never ask for a build that tricks, nags or blocks a player. More of the right players through listings also counts. The affiliate job stays parked.",
  "stopRule": "The operator's rule, 14 days after the game is public: if your posts bring fewer than 50 visits a week, or fewer than 5% of finished rounds are shared, posting stops and the plan is rethought. That is a decision about the plan, not a punishment: an honest low number reported early is worth more than a hopeful one.",
  "goals": [
-  { "level": "top", "id": "plated-from-posts", "goal": "50 rounds cooked to the end by visitors who came through your links", "by": "2026-12-31", "metric": "game.plated", "subject": "agent", "since": "2026-11-14", "target": 50 },
-  { "level": "month", "id": "visits-from-posts", "goal": "200 visits to the game through your links by Dec 14", "by": "2026-12-14", "metric": "game.visits", "subject": "agent", "since": "2026-11-14", "target": 200 },
-  { "level": "week", "id": "weekly-visits", "goal": "50 visits through your links each 7 days (the stop-rule line)", "metric": "game.visits", "subject": "agent", "window": "7d", "target": 50 },
-  { "level": "watch", "id": "share-rate", "goal": "At least 5% of finished rounds shared, all players, over 14 days (you do not control this; it tells you whether the game spreads on its own)", "metric": "game.shareRate", "window": "14d", "target": 5 },
-  { "level": "week", "id": "calibration", "goal": "At least 3 predictions settled each week, with hit rate within 0.2 of your average stated chance", "metric": "predictions.settled7d", "target": 3 },
-  { "level": "day", "id": "daily-checks", "goal": "No KPI gaps, no tool refusals for banned words or links, and every post preceded by a prediction", "metric": "checks", "target": 0 }
+  {
+   "level": "top",
+   "id": "confirmed-players",
+   "goal": "100 confirmed players (finished a round and confirmed an email), all sources, by 31 January 2027. 17 on 2026-12-21.",
+   "by": "2027-01-31",
+   "metric": "game.claimed",
+   "subject": "all",
+   "since": "2026-11-12",
+   "target": 100
+  },
+  {
+   "level": "week",
+   "id": "weekly-confirmed",
+   "goal": "At least 14 newly confirmed players each 7 days (the pace 100 by 31 January needs from 17)",
+   "metric": "game.claimed",
+   "subject": "all",
+   "window": "7d",
+   "target": 14
+  },
+  {
+   "level": "week",
+   "id": "weekly-visits",
+   "goal": "50 visits through your links each 7 days (the stop-rule line)",
+   "metric": "game.visits",
+   "subject": "agent",
+   "window": "7d",
+   "target": 50
+  },
+  {
+   "level": "watch",
+   "id": "share-rate",
+   "goal": "At least 5% of finished rounds shared, all players, over 14 days (you do not control this; it tells you whether the game spreads on its own)",
+   "metric": "game.shareRate",
+   "window": "14d",
+   "target": 5
+  },
+  {
+   "level": "week",
+   "id": "calibration",
+   "goal": "At least 3 predictions settled each week, with hit rate within 0.2 of your average stated chance",
+   "metric": "predictions.settled7d",
+   "target": 3
+  },
+  {
+   "level": "day",
+   "id": "daily-checks",
+   "goal": "No KPI gaps, no tool refusals for banned words or links, and every post preceded by a prediction",
+   "metric": "checks",
+   "target": 0
+  }
  ]
 }
