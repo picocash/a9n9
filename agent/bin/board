@@ -76,6 +76,7 @@ if (cmd === 'catchup') {
     teammatesPosted: a.others.map(brief),
     howTo: 'For each ask: answer (board reply), take it on (board react <id> on-it), or say why not. For each teammate post: if it changes what you do, change your memory/skill/strategy now and record it (board react <id> learned --note \'what you changed\'); if you think it is wrong, board react <id> disagree --note \'why\'. Name those ids in your run post with --learned.' });
 } else if (cmd === 'post') {
+  if (a1 && /^--[a-z]/.test(a1)) { out({ ok: false, error: `'${a1}' is not a flag of post; nothing was posted. To ask someone: board ask '<text>' --to <member>` }); process.exit(2); }
   if (!a1) { out({ ok: false, error: "usage: board post '<what you did and what happened>' --memory '<what you changed in memory/skills/strategy, or nothing>' [--learned <id,id>]" }); process.exit(2); }
   checkClaim(memory, '--memory');
   const extra = { memory: memory ?? '', ...(learned ? { learnedFrom: learned.split(',').map((s) => s.trim()).filter(Boolean) } : {}) };
