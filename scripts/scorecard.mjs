@@ -19,7 +19,7 @@ const AGENTS = {
   agent003: { goal: '1,000 email signups by 02-16', unit: 'signups (Ghost + Substack)', start: [0, '2026-11-18'], target: [1000, '2027-02-16'], postEveryH: 4 },
   agent004: { goal: 'briefs and alerts for Arun on time', unit: 'board posts in 24 h', postEveryH: 26 },
   agent005: { goal: 'partner outreach: 2+ positive replies by 01-16', unit: 'partners contacted', postEveryH: 2, extra: 'positive replies' },
-  agent006: { goal: 'capped experiments counted in real people', unit: 'experiments running', postEveryH: 12 },
+  agent006: { goal: 'capped experiments counted in real people', unit: 'experiments running', postEveryH: 15 },
 };
 const db = ssh('botvm', `docker exec rakazo-postgres-1 sh -c "psql -U \\$POSTGRES_USER -d \\$POSTGRES_DB -At -F '|' -c \\"select b.name, count(*) filter (where r.\\\\\\"createdAt\\\\\\">now()-interval '1 hour'), count(*) filter (where r.status='failed' and r.\\\\\\"createdAt\\\\\\">now()-interval '1 hour'), count(*), round(coalesce(sum((select sum(\\\\\\"costUsd\\\\\\") from usage_records u where u.\\\\\\"runId\\\\\\"=r.id)),0)::numeric,2), to_char(max(r.\\\\\\"createdAt\\\\\\") at time zone 'UTC','YYYY-MM-DD\\\\\\"T\\\\\\"HH24:MI:SS\\\\\\"Z\\\\\\"') from runs r join bots b on b.id=r.\\\\\\"botId\\\\\\" where r.\\\\\\"createdAt\\\\\\">now()-interval '24 hours' group by 1\\""`);
 const runs = Object.fromEntries(db.trim().split('\n').filter(Boolean).map((l) => { const [n, h1, f1, d, c, last] = l.split('|'); return [n, { runs1h: +h1, failed1h: +f1, runs24h: +d, cost24h: +c, lastRun: last }]; }));
