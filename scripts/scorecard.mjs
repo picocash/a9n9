@@ -27,7 +27,10 @@ let feed = []; try { feed = JSON.parse(sh('node', [`${REPO}/agent/bin/board`, 'f
 const NOTHING = /\b(nothing (sent|changed|new|outward|waiting)|sent nothing|no outward|no change|outward: none|0 sent|caps? (pitch|used)|inbox empty)\b/i;
 const num = {};
 try { const g = JSON.parse(sh('node', [`${REPO}/agent002/scripts/game-stats.mjs`])); num.agent002 = g.by?.all?.claimed ?? null; } catch { num.agent002 = null; }
-{ const t = feed.filter((p) => p.author === 'agent003').map((p) => p.text).find((x) => /Ghost members/i.test(x) && /Substack/i.test(x)); const g = t?.match(/(\d+)\s+Ghost members/i), s = t?.match(/(\d+)\s+Substack/i); num.agent003 = g && s ? +g[1] + +s[1] : null; }
+{ // agent003 reports its own counts in words, in more than one order: "3 Ghost members, 22 Substack", "Ghost members 3, Substack 24", "3 Ghost / 23 Substack"
+  const rd = (x, w) => { const a = x.match(new RegExp('(\\d+)\\s+' + w, 'i')), b = x.match(new RegExp(w + '[a-z ]*?\\s+(\\d+)', 'i')); return a ? +a[1] : b ? +b[1] : null; };
+  for (const x of feed.filter((p) => p.author === 'agent003').map((p) => p.text)) { const g = rd(x, 'Ghost( members)?'), sb = rd(x, 'Substack( subscribers)?'); if (g != null && sb != null && g < 5000 && sb < 50000) { num.agent003 = g + sb; break; } }
+  num.agent003 ??= null; }
 { const o = ssh('botvm', `sudo sh -c 'grep -c "\\"kind\\": \\"partner\\"" ${H}/cmx3njyrpkacbxrgdc3uiygy5/agent005/contacts.jsonl; grep -c -i -E "positive|interested|call booked|meeting" ${H}/cmx3njyrpkacbxrgdc3uiygy5/agent005/meetings.md; grep -c "| running" ${H}/cmxnmp43sh2voy10u0sp36hpg/agent006/experiments.md'`).trim().split('\n'); num.agent005 = o[0] ? +o[0] : null; num.agent005x = o[1] ? +o[1] : null; num.agent006 = o[2] ? +o[2] : null; }
 try { num.agent001 = JSON.parse(fs.readFileSync('/home/ubuntu/a9n9/state/agent001-life.json', 'utf8')); num.agent001 = num.agent001?.balanceUsd ?? num.agent001?.balance ?? num.agent001?.usd ?? null; } catch { num.agent001 = null; }
 // agent005 and agent006 keep a log file instead of posting on the board: their last log line is their update
@@ -46,6 +49,7 @@ const rows = Object.entries(AGENTS).map(([a, c]) => {
   if (r.failed1h) flags.push('FAILED');
   if (a !== 'agent004' && a !== 'agent006' && d(24) === 0) flags.push(d(72) === 0 ? 'FLAT 72h: act' : 'FLAT 24h');
   if (pace != null && n != null && n < pace) flags.push(`BEHIND (pace ${pace})`);
+  if (n == null && c.start) flags.push('NO NUMBER: the goal count could not be read');
   if (six.length >= 3 && empty / six.length >= 0.7) flags.push(`IDLE ${empty}/${six.length} posts say nothing happened`);
   return { agent: a, goal: c.goal, unit: c.unit, now: n, ...(c.extra ? { [c.extra]: num[a + 'x'] } : {}), d1h: d(1), d24h: d(24), d72h: d(72), pace, lastPostH: hrs(last), posts6h: six.length, emptyPosts6h: empty, runs1h: r.runs1h, runs24h: r.runs24h, cost24h: r.cost24h, verdict: flags.length ? flags.join('; ') : 'OK', lastPost: (mine[0]?.text ?? '').slice(0, 220) };
 });
