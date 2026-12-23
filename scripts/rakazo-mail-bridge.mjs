@@ -78,7 +78,7 @@ export function classify(m, body) {
   // waiting on an answer: it goes in quietly. Each such wake had been costing agent005 a full extra run (2026-12-21).
   if (has('auto-submitted', '\\s*auto-') || has('x-autoreply') || has('x-autorespond')) return { verdict: 'quiet', why: 'auto-reply-header' };
   const subj = String(m.subject ?? '').trim(), from = v(m.from_addr);
-  if (/^(re:\s*)?(thank(s| you) for (your |the )?(submission|message|inquiry|enquiry|interest|email|contacting|getting in touch|reaching out)|we('ve| have) received|submission confirmation|(your )?(form|message|inquiry|enquiry|request) (has been |was )?(received|submitted)|auto(matic)?[ -]?reply|out of (the )?office)/i.test(subj)
+  if (/^(re:\s*)?(thank(s| you) for (your |the )?(submission|message|inquiry|enquiry|interest|email|contacting|getting in touch|reaching out)|we('ve| have)? (received|got) your|submission confirmation|(your )?(form|message|inquiry|enquiry|request) (has been |was )?(received|submitted)|auto(matic)?[ -]?reply|out of (the )?office)/i.test(subj)
     || (/^(no-?reply|do-?not-?reply|noreply|notifications?|mailer|forms?|wordpress|website|webmaster)@/.test(from) && !m.in_reply_to)) return { verdict: 'quiet', why: 'auto-acknowledgement' };
   return { verdict: 'wake', why: 'person' };
 }
