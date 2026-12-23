@@ -33,7 +33,9 @@ try { const g = JSON.parse(sh('node', [`${REPO}/agent002/scripts/game-stats.mjs`
   // a count is a number next to the word, but not "1 Substack newsletter / notice / like" (mail it closed); take the last such number in the post
   const rd = (x, w) => { const NOT = '(?!\\s+(newsletter|notice|mail|like|comment|welcome|follow|post|thread|repl|import|teaser|note))'; const a = [...x.matchAll(new RegExp('(\\d+)\\s+' + w + NOT, 'gi'))].map((m) => +m[1]), b = [...x.matchAll(new RegExp(w + '(?:\\s+(?:members|readers|subscribers))?(?:\\s+now)?\\s+(\\d+)', 'gi'))].map((m) => +m[m.length - 1]); return a.length ? a.at(-1) : b.length ? b.at(-1) : null; };
   for (const x of feed.filter((p) => p.author === 'agent003').map((p) => p.text)) { const g = rd(x, 'Ghost'), sb = rd(x, 'Substack'); if (g != null && sb != null && g < 5000 && sb < 50000) { num.agent003 = g + sb; break; } }
-  num.agent003 ??= null; }
+  num.agent003 ??= null;
+  // preferred: the counts file agent003 writes after every read (asked 2026-12-23); the sentence above is the fallback
+  try { const f = JSON.parse(ssh('botvm', `sudo cat ${H}/cmxf2dhe4xu349xxcpglz2owq/agent003/state/signups.json`)); if (Number.isFinite(f.ghost) && Number.isFinite(f.substack) && hrs(f.at) != null && hrs(f.at) < 48) num.agent003 = f.ghost + f.substack; } catch {} }
 { const o = ssh('botvm', `sudo sh -c 'grep -c -E "\\"kind\\": ?\\"partner\\"" ${H}/cmx3njyrpkacbxrgdc3uiygy5/agent005/contacts.jsonl; grep -c -i -E "positive|interested|call booked|meeting" ${H}/cmx3njyrpkacbxrgdc3uiygy5/agent005/meetings.md; grep -c "| running" ${H}/cmxnmp43sh2voy10u0sp36hpg/agent006/experiments.md'`).trim().split('\n'); num.agent005 = o[0] ? +o[0] : null; num.agent005x = o[1] ? +o[1] : null; num.agent006 = o[2] ? +o[2] : null; }
 try { num.agent001 = JSON.parse(fs.readFileSync('/home/ubuntu/a9n9/state/agent001-life.json', 'utf8')); num.agent001 = num.agent001?.balanceUsd ?? num.agent001?.balance ?? num.agent001?.usd ?? null; } catch { num.agent001 = null; }
 // agent005 and agent006 keep a log file instead of posting on the board: their last log line is their update
