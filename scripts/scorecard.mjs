@@ -15,7 +15,7 @@ const now = Date.now(), hrs = (t) => t ? Math.round((now - new Date(t).getTime()
 // goal = what is counted; start/target/by give the pace line; postEveryH = longest quiet gap that is still normal
 const AGENTS = {
   agent001: { goal: 'first marketplace sale (month ends 12-28)', unit: 'balance $', postEveryH: 26 },
-  agent002: { goal: '100 confirmed players by 01-31', unit: 'confirmed players', start: [17, '2026-12-21'], target: [100, '2027-01-31'], postEveryH: 2 },
+  agent002: { goal: '100 confirmed players by 01-31', unit: 'confirmed players', start: [17, '2026-12-21'], target: [100, '2027-01-31'], postEveryH: 4 },
   agent003: { goal: '1,000 email signups by 02-16', unit: 'signups (Ghost + Substack)', start: [0, '2026-11-18'], target: [1000, '2027-02-16'], postEveryH: 4 },
   agent004: { goal: 'briefs and alerts for Arun on time', unit: 'board posts in 24 h', postEveryH: 26 },
   agent005: { goal: 'partner outreach: 2+ positive replies by 01-16', unit: 'partners contacted', postEveryH: 2, extra: 'positive replies' },
