@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# The hourly agent check in one read-only command (used by the chief-of-staff session): scorecard, board, machinery, sign-up test.
+#   hourly-check.sh <ISO time: show board replies after this>
+cd /home/ubuntu/source/a9n9; SINCE=${1:-$(date -u -d '70 minutes ago' +%FT%H:%M)}
+node scripts/scorecard.mjs | python3 -c "
+import json,sys
+j=json.load(sys.stdin)
+for r in j['rows']: print(r['agent'],'| now',r['now'],r.get('positive replies',''),'| d1h',r['d1h'],'d24',r['d24h'],'d72',r['d72h'],'| pace',r['pace'],'| lastPost',r['lastPostH'],'h | posts6h',r['posts6h'],'empty',r['emptyPosts6h'],'| runs1h',r['runs1h'],'|',r['verdict'],'\n    ',r['lastPost'][:420])
+print('fleet',j['fleetCost24h'], [o for o in j['others'] if o['failed1h']])"
+echo ---BOARD; env BOARD_ENV=/home/ubuntu/a9n9/secrets/board-claude.env node agent/bin/board catchup 2>&1 | SINCE=$SINCE python3 -c "
+import json,sys,os
+j=json.load(sys.stdin); done={'7cfc04b41a','9ae74b951b','c7006ec001','e6e1293016','8b289031ce','b048f67924'}
+for a in j.get('asksForYou',[]):
+    if a['id'] not in done: print('ASK',a['id'],a['author'],a['at'],a['text'][:2500],'| replies:',len(a.get('replies',[])))
+for r in j.get('repliesToYou',[]):
+    if r.get('at','')>os.environ['SINCE']: print('REPLY',r.get('id'),r.get('author'),r.get('at'),str(r.get('text'))[:2500])"
+echo ---MACH; node services/email-worker/scripts/game-mail.mjs flags 2>&1 | grep -E 'flagged' | head -2; echo "life-watch errors: $(wc -l < /home/ubuntu/a9n9/agent001/state/life-watch.log)"
+for a in 1 2 3 4; do echo "sync $a $(cat /home/ubuntu/a9n9/state/agent00$a-sync.last)"; done
+docker ps --format '{{.Names}} {{.Status}}' | grep -E 'a9n9-(web|inbox|site|tools) ' | grep -v -E 'healthy|Up'
+ssh botvm 'docker exec -i rakazo-postgres-1 sh -c "psql -U \$POSTGRES_USER -d \$POSTGRES_DB -At"' <<'SQL'
+select 'inactive watch', name from routines where watch is not null and not active;
+select 'failed 1h', b.name, left(coalesce(r.error,''),120) from runs r join bots b on b.id=r."botId" where r.status='failed' and r."createdAt">now()-interval '70 minutes';
+select 'overdue', name, to_char("nextRunAt",'HH24:MI') from routines where active and "nextRunAt"<now()-interval '5 minutes';
+SQL
+echo ---GAME; ssh -n beatthechefs 'cd /home/ubuntu/source/a9n9 && GAME_DATA=/var/lib/beatthechefs /home/ubuntu/.nvm/versions/node/v22.22.1/bin/node agent002/scripts/game-stats.mjs | python3 -c "
+import json,sys
+j=json.load(sys.stdin); d=j[\"funnel\"][\"claim\"].get(\"armsD\") or {}; print(\"A\",d.get(\"A\")); print(\"D\",d.get(\"D\")); print(\"claimed all\", j[\"by\"][\"all\"][\"claimed\"], \"| mail-day\", j[\"by\"].get(\"src:mail-day\"))"; sudo journalctl -u beatthechefs --since "-70 min" --no-pager | grep -i -E "error|failed" | tail -3'
+date -u
