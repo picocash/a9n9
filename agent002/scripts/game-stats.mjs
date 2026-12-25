@@ -51,7 +51,7 @@ function roundsOf(evs) {
 const stepOf = (r) => (r.noScore ? 'plated but the server gave no score' : r.sec >= 300 ? 'last minute (plating open)' : r.pan ? 'cooking (food in the pan)' : r.prep ? 'prep (chopping or adding, nothing in the pan yet)' : r.acted ? 'burner only (set the heat, touched no ingredient)' : 'no action after pressing start');
 const LV = (x) => (x === 2 || x === 3 ? x : 1);   // an event with no level field is a Level 1 round (the field came with Level 2)
 export function gameStats(dataDir = GAME_DATA, { any = process.env.GAME_STATS_ANY === '1' } = {}) {
-  const dir = `${dataDir}/events`; const sessions = new Map(); let files = [];
+  const dir = `${dataDir}/events`; const sessions = new Map(); let files = []; const nextS = new Map();
   // sharePage (agent002 9f59adcacb, logged from 2026-11-27): the server's own lines for a share page (/p/<plate>) being opened and for its
   // 'Cook this same dish' button being followed (a landing on /?dare=…&s=share). They carry no page session, so they are counted as
   // lines: opened = by browsers, openedByBots = link-preview fetchers and crawlers, cookPressed = button followed by a browser.
@@ -59,6 +59,7 @@ export function gameStats(dataDir = GAME_DATA, { any = process.env.GAME_STATS_AN
   try { files = fs.readdirSync(dir).filter((f) => /^\d{4}-\d\d-\d\d\.jsonl$/.test(f)).sort(); } catch { throw new Error('no game activity log (events folder not readable)'); }
   for (const f of files) for (const l of fs.readFileSync(`${dir}/${f}`, 'utf8').split('\n')) { if (!l) continue; let e; try { e = JSON.parse(l); } catch { continue; }
     if (!e.sid && (any || e.c)) { if (e.e === 'popen') sharePage[e.bot ? 'openedByBots' : 'opened'] += 1; else if (e.e === 'land' && e.src === 'share' && e.dare && !e.bot) sharePage.cookPressed += 1; }
+    if (e.sid && ['view', 'plated', 'claim', 'again'].includes(e.e)) { const q = nextS.get(e.sid) ?? { p: [] }; nextS.set(e.sid, q); if (e.c) q.c = 1; if (e.e === 'view') q.tag = e.src || q.tag; if (e.e === 'plated') { q.p.push(Date.parse(e.t)); if (q.p.length === 1) q.arm = e.next; } if (e.e === 'claim' && e.step === 'pin' && e.ok) q.pin = 1; if (e.e === 'again' && e.via === 'next') q.tap = 1; }
     if (!e.sid || typeof e.e !== 'string') continue; let s = sessions.get(e.sid); if (!s) sessions.set(e.sid, s = { src: '', c: null, view: 0, fresh: 0, start: 0, plated: 0, share: 0, claim: 0, heard: '' });
     if (ROUND.has(e.e)) (s.ev ??= []).push(e);
     if (e.e === 'rail') (s.rail ??= []).push([String(e.t).slice(0, 10), e.did, typeof e.game === 'string' && /^[a-z0-9-]{1,24}$/.test(e.game) ? e.game : 'other']);
@@ -121,6 +122,10 @@ export function gameStats(dataDir = GAME_DATA, { any = process.env.GAME_STATS_AN
       if (s.cl.arm && s.cl.arm !== 'D') { const a = ((claim.arms ??= { meaning: 'A/B since 2026-12-21 (b985ccd778). A = board name, then email (two steps). B = name (optional) and email on one screen. Same columns; in B, named/skippedName are counted when the email is sent. Compare confirmed / offered.', A: z(), B: z(), C: z(), note: 'B stopped 2026-12-23 (0 emails from 48 offers). C since 2026-12-23: as A, with a suggested board name already in the box. From 12-23 compare A and C on offers after the switch: funnel.claim.armsSince.' })[s.cl.arm]);
         if (s.cl.t >= '2026-12-23T05:00:00Z') { const q = ((claim.armsSince ??= { since: '2026-12-23T05:00:00Z', A: z(), C: z() })[s.cl.arm]); if (q) { q.offered += s.cl.offered ? 1 : 0; q.seen += s.cl.seen ? 1 : 0; q.named += s.cl.name ? 1 : 0; q.skippedName += s.cl.skipname ? 1 : 0; q.emailTyped += s.cl.code ? 1 : 0; q.confirmed += s.cl.pin ? 1 : 0; } } a.offered += s.cl.offered ? 1 : 0; a.seen += s.cl.seen ? 1 : 0; a.named += s.cl.name ? 1 : 0; a.skippedName += s.cl.skipname ? 1 : 0; a.emailTyped += s.cl.code ? 1 : 0; a.confirmed += s.cl.pin ? 1 : 0; } }
     funnel.claim = claim; }
+  // second-round button (agent002 f303615061): visits whose first plate carries an arm. second15 = another plate within 15 minutes of the first.
+  { const z = () => ({ visitsThatPlated: 0, tapped: 0, second15: 0, confirmed: 0 }), o = { since: '2026-12-25', meaning: 'Y = the score screen has a button that starts the next dish in one tap; N = only Rematch at the bottom. Visits, not people; compare second15 / visitsThatPlated between Y and N. Before the test: 27% to 29% cooked a second round within 15 minutes.', Y: z(), N: z() };
+    for (const q of nextS.values()) { const a = o[q.arm === 'Y' || q.arm === 'N' ? q.arm : '']; if (!a || q.tag === 'selftest' || (!any && !q.c)) continue; a.visitsThatPlated += 1; if (q.tap) a.tapped += 1; if (q.pin) a.confirmed += 1; if (q.p[1] && q.p[1] - q.p[0] <= 900_000) a.second15 += 1; }
+    funnel.secondRound = o; }
   return { files: files.length, firstDay: files[0]?.slice(0, 10) ?? null, lastDay: files.at(-1)?.slice(0, 10) ?? null, countedOnlyPublic: !any, by, sharePage, rail, funnel, plateRecords };
 }
 if (import.meta.url === `file://${process.argv[1]}`) console.log(JSON.stringify(gameStats(), null, 1));
