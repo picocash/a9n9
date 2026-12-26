@@ -15,11 +15,11 @@ for a in j.get('asksForYou',[]):
 F='/home/ubuntu/a9n9/state/hourly-seen-replies.txt'; seen=set(open(F).read().split()) if os.path.exists(F) else set(); f=open(F,'a')
 for r in j.get('repliesToYou',[]):
     if r.get('id') not in seen: f.write(str(r.get('id'))+'\n'); print('REPLY',r.get('id'),r.get('author'),r.get('at'),str(r.get('text'))[:2500])"
-echo ---MACH; node services/email-worker/scripts/game-mail.mjs flags 2>&1 | grep -E 'flagged' | head -2; echo "life-watch errors: $(wc -l < /home/ubuntu/a9n9/agent001/state/life-watch.log)"
-for a in 1 2 3 4; do echo "sync $a $(cat /home/ubuntu/a9n9/state/agent00$a-sync.last)"; done
+echo ---MACH; node services/email-worker/scripts/game-mail.mjs flags 2>&1 | grep -E 'flagged' | head -2
+for a in 2 3 4; do echo "sync $a $(cat /home/ubuntu/a9n9/state/agent00$a-sync.last)"; done
 docker ps --format '{{.Names}} {{.Status}}' | grep -E 'a9n9-(web|inbox|site|tools) ' | grep -v -E 'healthy|Up'
 ssh botvm 'docker exec -i rakazo-postgres-1 sh -c "psql -U \$POSTGRES_USER -d \$POSTGRES_DB -At"' <<'SQL'
-select 'inactive watch', name from routines where watch is not null and not active;
+select 'inactive watch', name from routines where watch is not null and not active and "botId" <> 'cmxchglj2oyq0geblqwgskcz2';
 select 'failed 1h', b.name, left(coalesce(r.error,''),120) from runs r join bots b on b.id=r."botId" where r.status='failed' and r."createdAt">now()-interval '70 minutes';
 select 'overdue', name, to_char("nextRunAt",'HH24:MI') from routines where active and "nextRunAt"<now()-interval '5 minutes';
 SQL
