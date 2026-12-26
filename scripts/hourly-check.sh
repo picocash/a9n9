@@ -25,5 +25,5 @@ select 'overdue', name, to_char("nextRunAt",'HH24:MI') from routines where activ
 SQL
 echo ---GAME; ssh -n beatthechefs 'cd /home/ubuntu/source/a9n9 && GAME_DATA=/var/lib/beatthechefs /home/ubuntu/.nvm/versions/node/v22.22.1/bin/node agent002/scripts/game-stats.mjs | python3 -c "
 import json,sys
-j=json.load(sys.stdin); d=j[\"funnel\"][\"claim\"].get(\"armsD\") or {}; print(\"A\",d.get(\"A\")); print(\"D\",d.get(\"D\")); print(\"secondRound\", {k: j[\"funnel\"][\"secondRound\"][k] for k in \"YN\"}); print(\"claimed all\", j[\"by\"][\"all\"][\"claimed\"], \"| mail-day\", j[\"by\"].get(\"src:mail-day\"))"; sudo journalctl -u beatthechefs --since "-70 min" --no-pager | grep -i -E "error|failed" | tail -3'
+j=json.load(sys.stdin); d=j[\"funnel\"][\"claim\"].get(\"armsE\") or {}; print(\"A\",d.get(\"A\")); print(\"E\",d.get(\"E\")); print(\"secondRound\", {k: j[\"funnel\"][\"secondRound\"][k] for k in \"YN\"}); print(\"claimed all\", j[\"by\"][\"all\"][\"claimed\"], \"| mail-day\", j[\"by\"].get(\"src:mail-day\"))"; sudo journalctl -u beatthechefs --since "-70 min" --no-pager | grep -i -E "error|failed" | tail -3'
 date -u
