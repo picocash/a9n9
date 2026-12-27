@@ -30,7 +30,7 @@
                 </div>
 
             </div>
-            {{> "gxl-share"}}
+
 
             {{> "feature-image"}}
 
@@ -41,6 +41,7 @@
             {{content}}
         </section>
 
+        <div class="letter-slot"></div>
         <section class="gh-canvas gxl-share-end" id="gxl-share-end">
             <p class="gxl-share-end-h">Know someone born between 1965 and 1980 who'd like this?</p>
             {{> "gxl-share" label="Send it to them"}}
@@ -56,22 +57,14 @@
 
 </main>
 
-<button type="button" class="gxl-fab" hidden aria-label="Share this article">Share</button>
 {{/post}}
-
 {{#if @custom.show_related_articles}}
-    {{#get "posts" include="authors" filter="id:-{{post.id}}" limit="4" as |next|}}
-        {{#if next}}
-            <section class="gh-container is-grid gh-outer">
-                <div class="gh-container-inner gh-inner">
-                    <h2 class="gh-container-title">{{t "Read more"}}</h2>
-                    <div class="gh-feed">
-                        {{#foreach next}}
-                            {{> "post-card" lazyLoad=true}}
-                        {{/foreach}}
-                    </div>
-                </div>
-            </section>
-        {{/if}}
-    {{/get}}
+<section class="wrap">
+ <header class="shelf"><h2>Keep reading</h2><div></div></header>
+ <div class="stories">
+ {{#get "posts" include="tags" filter="id:-{{post.id}}+tag:-hash-callout" limit="3"}}
+ {{#foreach posts}}{{> "gxl-card"}}{{/foreach}}
+ {{/get}}
+ </div>
+</section>
 {{/if}}

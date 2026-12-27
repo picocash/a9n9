@@ -1,114 +1,31 @@
 {{!< default}}
-<main class="gxl-home">
-
-    <section class="gxl-inner gxl-top">
-        <div class="gxl-col gxl-latest">
-            <h2 class="gxl-label">Latest</h2>
-            {{#get "posts" filter="featured:false+tag:-hash-callout" limit="4" include="tags,authors"}}
-                {{#foreach posts}}
-                    {{#if @first}}{{> "gxl-card" size="lead" showImage=true showExcerpt=true}}{{else}}{{> "gxl-card" size="small" showImage=true}}{{/if}}
-                {{/foreach}}
-            {{/get}}
-        </div>
-
-        <div class="gxl-col gxl-hero">
-            {{#get "posts" filter="featured:true" limit="1" include="tags,authors"}}
-                {{#foreach posts}}
-                <article class="gxl-hero-card {{post_class}}">
-                    <a href="{{url}}">
-                        {{#if primary_tag}}<span class="gxl-kicker">{{primary_tag.name}}</span>{{/if}}
-                        <h1 class="gxl-hero-title">{{title}}</h1>
-                        <figure class="gxl-hero-img">
-                            {{#if feature_image}}
-                                <img srcset="{{img_url feature_image size="m"}} 600w, {{img_url feature_image size="l"}} 960w, {{img_url feature_image size="xl"}} 1200w" sizes="(max-width: 900px) 100vw, 640px" src="{{img_url feature_image size="l"}}" alt="{{#if feature_image_alt}}{{feature_image_alt}}{{else}}{{title}}{{/if}}">
-                            {{else}}
-                                <span class="gxl-card-noimg gxl-tag-{{primary_tag.slug}}"><span>{{primary_tag.name}}</span></span>
-                            {{/if}}
-                        </figure>
-                        {{#if custom_excerpt}}<p class="gxl-hero-excerpt">{{custom_excerpt}}</p>{{/if}}
-                        <p class="gxl-meta">{{> "gxl-desk"}} &mdash; <time datetime="{{date format="YYYY-MM-DD"}}">{{date format="MMM D"}}</time></p>
-                    </a>
-                </article>
-                {{/foreach}}
-            {{/get}}
-        </div>
-
-        <aside class="gxl-col gxl-side">
-            <h2 class="gxl-label">Tell us yours</h2>
-            <p class="gxl-side-note">Same year, different country: your answers become the next issue.</p>
-            {{#get "posts" filter="tag:hash-callout" limit="4" include="tags"}}
-                {{#foreach posts}}
-                <a class="gxl-callout" href="{{url}}">
-                    <span class="gxl-callout-q">{{title}}</span>
-                    <span class="gxl-callout-go">Answer &rarr;</span>
-                </a>
-                {{/foreach}}
-            {{/get}}
-            {{#if @site.members_enabled}}{{#unless @member}}
-            <div class="gxl-side-sub">
-                <p>One letter a week from Gen X in eight countries. Free.</p>
-                <a class="gxl-btn" href="#join" data-gxl-join>Subscribe</a>
-            </div>
-            {{/unless}}{{/if}}
-        </aside>
-    </section>
-
-    {{#get "posts" filter="featured:true" limit="2" include="tags,authors"}}
-        {{#foreach posts from="2" to="2"}}
-        <section class="gxl-inner">
-            <a class="gxl-feature" href="{{url}}">
-                <div class="gxl-feature-text">
-                    {{#if primary_tag}}<span class="gxl-kicker">{{primary_tag.name}}</span>{{/if}}
-                    <h2 class="gxl-feature-title">{{title}}</h2>
-                    {{#if custom_excerpt}}<p class="gxl-feature-excerpt">{{custom_excerpt}}</p>{{/if}}
-                    <span class="gxl-btn gxl-btn-line">Read story &rarr;</span>
-                </div>
-                <figure class="gxl-feature-img">
-                    {{#if feature_image}}<img src="{{img_url feature_image size="l"}}" alt="{{#if feature_image_alt}}{{feature_image_alt}}{{else}}{{title}}{{/if}}" loading="lazy">{{else}}<span class="gxl-card-noimg gxl-tag-{{primary_tag.slug}}"><span>{{primary_tag.name}}</span></span>{{/if}}
-                </figure>
-            </a>
-        </section>
-        {{/foreach}}
-    {{/get}}
-
-
-    <section class="gxl-inner gxl-strip">
-        <header class="gxl-strip-head"><h2 class="gxl-label">Two-minute quizzes</h2><a class="gxl-strip-more" href="{{@site.url}}/tag/quiz/">All quizzes &rarr;</a></header>
-        <div class="gxl-quiz-row">
-            {{#get "posts" filter="tag:quiz" limit="3" include="tags"}}{{#foreach posts}}
-            <a class="gxl-quiz-card" href="{{url}}">
-                {{#if feature_image}}<img src="{{img_url feature_image size="m"}}" alt="{{#if feature_image_alt}}{{feature_image_alt}}{{else}}{{title}}{{/if}}" loading="lazy">{{/if}}
-                <span class="gxl-quiz-card-t">{{title}}</span><span class="gxl-callout-go">Take the quiz &rarr;</span>
-            </a>
-            {{/foreach}}{{/get}}
-        </div>
-    </section>
-
-    <section class="gxl-inner gxl-strip">
-        <header class="gxl-strip-head"><h2 class="gxl-label">Read by country</h2><p class="gxl-side-note">Same year, different country: eight places, one generation.</p></header>
-        <div class="gxl-countries">
-            {{#get "tags" filter="slug:[usa,uk,canada,australia,ireland,new-zealand,philippines,singapore]" limit="8" include="count.posts"}}{{#foreach tags}}
-            <a class="gxl-country" href="{{url}}"><span class="gxl-country-n">{{name}}</span><span class="gxl-country-c">{{count.posts}} stories</span></a>
-            {{/foreach}}{{/get}}
-        </div>
-    </section>
-
-    {{> "gxl-band" slug="connection"}}
-    {{> "gxl-band" slug="sandwich"}}
-    {{> "gxl-band" slug="body"}}
-    {{> "gxl-band" slug="bucket-list"}}
-    {{> "gxl-band" slug="in-charge"}}
-    {{> "gxl-band" slug="analog-life"}}
-    {{> "gxl-band" slug="work-money"}}
-
-    {{#if @site.members_enabled}}{{#unless @member}}
-    <section class="gxl-subscribe">
-        <div class="gxl-inner">
-            <h2>Same year. Different country.</h2>
-            <p>Gen X from Manila to Manchester, in one weekly letter. Free to read; your stories welcome.</p>
-            <a class="gxl-btn" href="#join" data-gxl-join>Subscribe free</a>
-        </div>
-    </section>
-    {{/unless}}{{/if}}
-
+<main class="gxl-home wrap">
+ {{#get "posts" filter="slug:how-feral-was-your-childhood-quiz" include="tags"}}
+ {{#foreach posts}}
+ <section class="cover">
+  <div class="intro">
+   <div class="eyebrow"><b aria-hidden="true">✹</b> Two-minute quiz</div>
+   <h1><a href="{{url}}">{{title}}</a></h1>
+   <template id="quiz-source">{{content}}</template>
+   <div id="play">
+    <div class="step"><span></span><progress></progress><button type="button" hidden>Back</button></div>
+   </div>
+   <a class="quiz-story" href="{{url}}">Take the quiz &rarr;</a>
+  </div>
+  <a class="panel" href="{{url}}" aria-label="{{title}}"><img src="{{img_url feature_image size="xl"}}" alt="{{feature_image_alt}}" fetchpriority="high"></a>
+ </section>
+ {{/foreach}}{{/get}}
+ <section>
+  <header class="shelf"><h2>Latest stories</h2><div></div><button aria-label="Previous stories">←</button><button aria-label="Next stories">→</button></header>
+  <div class="stories reel">{{#get "posts" filter="tag:-hash-callout+slug:-how-feral-was-your-childhood-quiz" include="tags" limit="12"}}{{#foreach posts}}{{> "gxl-card"}}{{/foreach}}{{/get}}</div>
+ </section>
+ <div class="letter-slot"></div>
+ <section>
+  <header class="shelf"><h2>Two-minute quizzes</h2><div></div></header>
+  <div class="stories">{{#get "posts" filter="tag:quiz" include="tags" limit="3"}}{{#foreach posts}}{{> "gxl-card"}}{{/foreach}}{{/get}}</div>
+ </section>
+ <section>
+  <header class="shelf"><h2>Same year, different country</h2><div></div></header>
+  <div class="places">{{#get "tags" filter="slug:[usa,uk,canada,australia,ireland,new-zealand,philippines,singapore]" limit="8"}}{{#foreach tags}}<a href="{{url}}">{{#match slug "uk"}}UK{{else}}{{name}}{{/match}} ↗</a>{{/foreach}}{{/get}}</div>
+ </section>
 </main>

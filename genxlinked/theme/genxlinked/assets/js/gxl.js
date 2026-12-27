@@ -41,9 +41,44 @@
 /* GenXLinked quizzes: answer every question, get a result, see how other readers scored (counts via the poll API). */
 (function () {
   var API = '/gxl-api/poll/';
+  // Keep the homepage in sync with the quiz published in Ghost.
+  var source = document.getElementById('quiz-source');
+  var play = document.getElementById('play');
+  var featured = source && source.content.querySelector('.gxl-quiz');
+  if (featured) {
+    play.appendChild(featured);
+    play.classList.add('ready');
+    document.querySelector('.intro h1 a').textContent = featured.querySelector('.gxl-quiz-title').textContent;
+  }
   document.querySelectorAll('.gxl-quiz').forEach(function (el) {
     var id = el.getAttribute('data-quiz'), names = (el.getAttribute('data-names') || '').split('|');
     var qs = el.querySelectorAll('.gxl-quiz-q'), out = el.querySelector('.gxl-quiz-out'), dist = el.querySelector('.gxl-quiz-dist'), reset = el.querySelector('.gxl-quiz-reset');
+    var current = 0;
+    function showStep(index, focus) {
+      current = index;
+      var finished = index === qs.length;
+      qs.forEach(function (q, n) { q.hidden = n !== index; });
+      out.hidden = !finished;
+      var step = play.querySelector('.step');
+      step.hidden = finished;
+      step.querySelector('button').hidden = !index;
+      var label = 'Question ' + (index + 1) + ' of ' + qs.length;
+      step.querySelector('span').textContent = label;
+      var meter = step.querySelector('progress');
+      meter.max = qs.length;
+      meter.value = index + 1;
+      meter.setAttribute('aria-label', label);
+      if (focus && !finished) {
+        qs[index].tabIndex = -1;
+        qs[index].focus({preventScroll:true});
+        var bounds = play.getBoundingClientRect();
+        if (bounds.top < 0 || bounds.bottom > innerHeight) play.scrollIntoView({block:'center'});
+      }
+    }
+    if (el === featured) {
+      showStep(0, false);
+      play.querySelector('.step button').onclick = function () { showStep(current - 1, true); };
+    }
     function score() {
       var total = 0, done = 0;
       qs.forEach(function (q) { var s = q.querySelector('.is-picked'); if (s) { done++; total += Number(s.getAttribute('data-p')); } });
@@ -51,7 +86,9 @@
       var shown = null;
       el.querySelectorAll('.gxl-quiz-r').forEach(function (r) { var hit = total >= Number(r.getAttribute('data-lo')) && total <= Number(r.getAttribute('data-hi')); r.hidden = !hit; if (hit) shown = r; });
       if (!shown) return;
-      el.classList.add('is-done'); reset.hidden = false; shown.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.classList.add('is-done'); reset.hidden = false;
+      if (el === featured) { shown.tabIndex = -1; shown.focus({preventScroll:true}); }
+      shown.scrollIntoView({ behavior: 'smooth', block: 'center' });
       var i = Number(shown.getAttribute('data-i')), sent = false;
       try { sent = localStorage.getItem('gxl-quiz-' + id) !== null; localStorage.setItem('gxl-quiz-' + id, String(i)); } catch (e) {}
       fetch(API + id, sent ? {} : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ i: i }) })
@@ -63,12 +100,45 @@
     }
     qs.forEach(function (q) {
       q.querySelectorAll('.gxl-quiz-a').forEach(function (b) {
-        b.addEventListener('click', function () { q.querySelectorAll('.gxl-quiz-a').forEach(function (x) { x.classList.remove('is-picked'); x.setAttribute('aria-pressed', 'false'); }); b.classList.add('is-picked'); b.setAttribute('aria-pressed', 'true'); q.classList.add('is-answered'); score(); });
+        b.addEventListener('click', function () { q.querySelectorAll('.gxl-quiz-a').forEach(function (x) { x.classList.remove('is-picked'); x.setAttribute('aria-pressed', 'false'); }); b.classList.add('is-picked'); b.setAttribute('aria-pressed', 'true'); q.classList.add('is-answered');
+          if (el === featured) {
+            showStep(current + 1, true);
+            if (current < qs.length) return;
+          }
+          score(); });
       });
     });
-    reset.addEventListener('click', function () { el.querySelectorAll('.is-picked').forEach(function (x) { x.classList.remove('is-picked'); }); el.querySelectorAll('.gxl-quiz-r').forEach(function (r) { r.hidden = true; }); el.classList.remove('is-done'); reset.hidden = true; dist.hidden = true; qs[0].scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+    reset.addEventListener('click', function () { el.querySelectorAll('.is-picked').forEach(function (x) { x.classList.remove('is-picked'); }); el.querySelectorAll('.gxl-quiz-r').forEach(function (r) { r.hidden = true; }); el.classList.remove('is-done'); reset.hidden = true; dist.hidden = true;
+      if (el === featured) {
+        qs.forEach(function (q) { q.classList.remove('is-answered'); });
+        el.querySelectorAll('.gxl-quiz-a').forEach(function (a) { a.setAttribute('aria-pressed', 'false'); });
+        showStep(0, true);
+        return;
+      }
+      qs[0].scrollIntoView({ behavior: 'smooth', block: 'center' }); });
   });
 })();
+/* Use the published quiz as the first block after the cover image. */
+(function () {
+  var body = document.querySelector('.post-template .gh-content');
+  if (!body) return;
+  var quiz = body.querySelector(':scope > .gxl-quiz');
+  if (quiz) {
+    quiz.id = quiz.id || "quiz";
+    body.prepend(quiz);
+  }
+  if (document.body.dataset.gxlMember) {
+    body.querySelectorAll('a[href*="#/portal/signup"]').forEach(function (a) {
+      (a.closest('p') || a).hidden = true;
+    });
+  }
+})();
+var compareLetter = /childhood|daily-humor|quiz/.test(location.pathname) ||
+  !!document.querySelector('.gxl-home,.tag-analog-life.gh-article,.gh-content .gxl-quiz');
+var offerTitle = compareLetter ? 'Same year. Different country.' : 'Get your Gen X age card';
+var offerText = compareLetter ?
+  'See how growing up in Manila compares with Manchester in one free letter every Friday. Your Gen X age card comes by email within minutes of joining.' :
+  'Within minutes, get the ages for health screenings, the shingles jab, the pension and the bus pass in eight countries on one page. Then one free letter every Friday.';
 /* Sharing: native share sheet where supported, copy link, floating share on phones, infographic save/share,
    share-your-answer after polls and quizzes. Plain links only: no third-party share scripts, no tracking. */
 (function () {
@@ -120,7 +190,7 @@
   function addJoin(box) {
     if (isMember || box.querySelector('.gxl-answer-join')) return;
     var p = document.createElement('p'); p.className = 'gxl-answer-join';
-    p.innerHTML = 'Get the results by country in Friday’s letter. <button type="button" class="gxl-btn" data-gxl-join>Join GenXLinked free</button>';
+    p.innerHTML = '' + (compareLetter ? 'How did childhood compare across eight countries? One free letter every Friday. Get your age card by email in minutes.' : 'Get your Gen X age card by email in minutes, then one free letter every Friday.') + ' <button type="button" class="gxl-btn" data-gxl-join>Join GenXLinked free</button>';
     box.appendChild(p);
   }
   new MutationObserver(function () {
@@ -136,17 +206,15 @@
     document.querySelectorAll('.gxl-quiz.is-done .gxl-quiz-out').forEach(function (out) { addJoin(out); });
   }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
 })();
-/* First-screen join form for non-members: under a post's summary, and under a tag page's header.
-   One email field inline (agent003 ask c8e20769ec): submitting it runs the same join-with-code flow and opens the box
-   straight at "Enter your code", so the reader types the address once on the page. */
+/* Put the invitation at a reading break. Reuse the email verification flow. */
 (function () {
   if (document.body.getAttribute('data-gxl-member') === '1') return;
   var n = 0;
-  function line(copy, label) {
+  function line(compact) {
     var id = 'gxl-fj-' + (++n), p = document.createElement('form'); p.className = 'gxl-answer-join gxl-first-join'; p.noValidate = false;
-    p.innerHTML = '<p class="gxl-fj-copy">' + (copy || 'Join free and get the Gen X age card in Friday&rsquo;s letter: when screening, the shingles jab, the pension and the bus pass start in your country, all 8 countries on one page.') + '</p>' +
+    p.innerHTML = '<h2>' + offerTitle + '</h2><p class="gxl-fj-copy">' + (compact && !compareLetter ? 'Screening and pension ages in eight countries, in your inbox in minutes. Then one free letter every Friday.' : offerText) + '</p>' +
       '<label class="gxl-fj-label" for="' + id + '">Email</label><input id="' + id + '" class="gxl-fj-email" type="email" autocomplete="email" required placeholder="you@example.com">' +
-      '<button type="submit" class="gxl-btn">' + (label || 'Send me the card') + '</button>';
+      '<button type="submit" class="gxl-btn">Join free →</button><small>We’ll email a six-digit code to confirm your address.</small>';
     p.addEventListener('submit', function (e) {
       e.preventDefault(); if (!window.gxlJoin) return;
       var f1 = document.querySelector('.gxl-join-f1'); f1.querySelector('#gxl-join-email').value = p.querySelector('input').value.trim();
@@ -155,24 +223,74 @@
     });
     return p;
   }
-  var c = document.body.classList;
-  if (c.contains('post-template')) {
-    var body = document.querySelector('.gh-content'); if (!body) return;
-    var ex = document.querySelector('.gh-article-header .gh-article-excerpt');   // under the summary, above the feature image: the body's first paragraph is ~2 screens down
-    if (ex) ex.insertAdjacentElement('afterend', line()); else body.insertBefore(line(), body.firstElementChild);
-  } else if (c.contains('tag-template')) {
-    var h = document.querySelector('.gh-archive-wrapper'); if (h) h.appendChild(line());
-  } else if (c.contains('home-template')) {
-    // Home page (agent003 ffb1ce9559): say what this is and take the address on the first screen, above the latest list.
-    var home = document.querySelector('main.gxl-home');
-    if (home) { var w = document.createElement('section'); w.className = 'gxl-inner gxl-home-join'; w.appendChild(line('Gen X in eight countries, same year, different country. One letter a week, free.', 'Join free')); home.insertBefore(w, home.firstElementChild); }
+  var body = document.querySelector('.post-template .gh-content');
+  var end = document.querySelector('.gh-article > .letter-slot');
+  if (body && end) {
+    var blocks = Array.from(body.children);
+    var sources = blocks.find(function (el) {
+      return el.matches('h2,h3,h4') && /^sources\b/i.test(el.textContent.trim());
+    });
+    if (sources) {
+      sources.before(end);
+      blocks = blocks.slice(0, blocks.indexOf(sources));
+    }
+    var prose = blocks.filter(function (el) {
+      return el.matches('p') && !el.querySelector('a[href*="#/portal/signup"]') && el.textContent.trim();
+    });
+    var words = prose.map(function (el) { return el.textContent; }).join(' ').split(/\s+/).length;
+    if (words >= 450 && prose.length >= 6 && !body.querySelector('.gxl-agecard') && !location.pathname.includes('daily-humor')) {
+      var inline = document.createElement('div');
+      inline.className = 'letter-slot compact';
+      prose[matchMedia('(min-width: 741px)').matches ? 1 : 2].after(inline);
+      inline.appendChild(line(true));
+    }
   }
+  document.querySelectorAll('.letter-slot:empty').forEach(function (slot) { slot.appendChild(line()); });
 })();
-/* Phone menu: "Sections" button opens the full list */
+
 (function () {
-  var btn = document.querySelector('.gxl-menu-toggle'), nav = document.getElementById('gxl-menu');
-  if (!btn || !nav) return;
-  btn.addEventListener('click', function () { var open = nav.classList.toggle('is-open'); btn.setAttribute('aria-expanded', String(open)); btn.textContent = open ? 'Close' : 'Sections'; });
+  var button = document.querySelector('.menu-key'), nav = document.querySelector('#sections');
+  button.onclick = function () {
+    button.setAttribute('aria-expanded', nav.classList.toggle('visible'));
+  };
+  function dismiss(target) {
+    nav.querySelectorAll('details').forEach(function (item) {
+      if (!item.contains(target)) item.open = false;
+    });
+    if (!nav.contains(target) && target !== button) {
+      button.setAttribute('aria-expanded', 'false');
+      nav.classList.remove('visible');
+    }
+  }
+  document.addEventListener('click', function (event) { dismiss(event.target); });
+  document.addEventListener('keydown', function (event) { if (event.key === 'Escape') dismiss(null); });
+  var reel = document.querySelector('.reel');
+  if (!reel || !reel.children.length) return;
+  // A long headline off screen should not leave a blank row under a shorter one.
+  function fitShelf() {
+    var left = reel.getBoundingClientRect().left, height = 0;
+    Array.from(reel.children).forEach(function (card) {
+      var x = card.getBoundingClientRect().left - left;
+      if (x >= -card.offsetWidth / 2 && x < reel.clientWidth - card.offsetWidth / 2)
+        height = Math.max(height, card.offsetHeight);
+    });
+    if (height) reel.style.setProperty('--current-story', (height + 6) + 'px');
+  }
+  reel.addEventListener('scroll', fitShelf, { passive: true });
+  if (window.ResizeObserver) {
+    var observer = new ResizeObserver(fitShelf);
+    Array.from(reel.children).forEach(function (card) { observer.observe(card); });
+  }
+  fitShelf();
+  reel.previousElementSibling.querySelectorAll('button').forEach(function (key, i) {
+    key.onclick = function () {
+      if (reel.children.length < 2) return;
+      var step = reel.children[1].offsetLeft - reel.children[0].offsetLeft;
+      var max = reel.scrollWidth - reel.clientWidth;
+      var next = reel.scrollLeft + (i ? step : -step);
+      reel.scrollLeft = next < -1 ? max : next > max + 1 ? 0 : next;
+    };
+  });
 })();
 /* Join with a code (like beatthechefs): email -> 6-digit code -> signed in and subscribed. No password, no link to click.
    /gxl-api/join creates the member unsubscribed; Ghost's own sign-in sends the code (OTC); after the code checks out,
@@ -183,8 +301,8 @@
   function el(html) { var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
   var modal = el('<div class="gxl-join" role="dialog" aria-modal="true" aria-labelledby="gxl-join-h" hidden><div class="gxl-join-box">' +
     '<button type="button" class="gxl-join-x" aria-label="Close">&times;</button>' +
-    '<div class="gxl-join-step" data-step="1"><p class="gxl-poll-kicker">Free, one letter a week</p><h2 id="gxl-join-h">Join GenXLinked</h2>' +
-    '<p class="gxl-join-sub">Free. One letter every Friday: one Gen X question answered in eight countries, plus what readers told us. AI-assisted, edited by Arun.</p><p class="gxl-join-sub">No password. We email you a 6-digit code.</p>' +
+    '<div class="gxl-join-step" data-step="1"><p class="gxl-poll-kicker">Free, one letter a week</p><h2 id="gxl-join-h">' + offerTitle + '</h2>' +
+    '<p class="gxl-join-sub">' + offerText + ' AI-assisted, edited by Arun.</p><p class="gxl-join-sub">Confirm by email with a six-digit code.</p>' +
     '<div class="gxl-join-google" hidden></div>' +
     '<form class="gxl-join-f1"><label for="gxl-join-email">Email</label><input id="gxl-join-email" type="email" autocomplete="email" required placeholder="you@example.com">' +
     '<input id="gxl-join-name" type="hidden" value="">' +
@@ -198,8 +316,8 @@
   document.body.appendChild(modal);
   var state = { email: '', ref: '' }, lastFocus = null;
   function show(step) { modal.querySelectorAll('.gxl-join-step').forEach(function (s) { s.hidden = s.getAttribute('data-step') !== String(step); }); var f = modal.querySelector('.gxl-join-step:not([hidden]) input'); if (f) setTimeout(function () { f.focus(); }, 30); }
-  function open() { lastFocus = document.activeElement; modal.hidden = false; document.documentElement.classList.add('gxl-noscroll'); show(state.ref ? 2 : 1); }
-  function close() { modal.hidden = true; document.documentElement.classList.remove('gxl-noscroll'); if (lastFocus) lastFocus.focus(); if (location.hash === '#join') history.replaceState(null, '', location.pathname + location.search); }
+  function open() { if (document.body.dataset.gxlMember) return; lastFocus = document.activeElement; modal.hidden = false; document.querySelector(".gh-viewport").inert = true; document.documentElement.classList.add('gxl-noscroll'); show(state.ref ? 2 : 1); }
+  function close() { modal.hidden = true; document.querySelector(".gh-viewport").inert = false; document.documentElement.classList.remove('gxl-noscroll'); if (lastFocus) lastFocus.focus(); if (location.hash === '#join' || location.hash === '#/portal/signup') history.replaceState(null, '', location.pathname + location.search); }
   function err(form, msg) { form.querySelector('.gxl-join-err').textContent = msg || ''; }
   function busy(form, on) { var b = form.querySelector('button[type=submit]'); b.disabled = on; b.dataset.label = b.dataset.label || b.textContent; b.textContent = on ? 'One moment…' : b.dataset.label; }
   function sendCode() {
@@ -217,7 +335,7 @@
         if (!state.ref) { modal.querySelector('[data-step="2"] .gxl-join-sub').innerHTML = 'We emailed a sign-in link to <b>' + esc(state.email) + '</b>. Open it on this device to finish.'; modal.querySelector('.gxl-join-f2').hidden = true; }
         try { localStorage.setItem('gxl-join-sub', '1'); } catch (x) {}
         show(2);
-      }).catch(function (x) { err(f, x.message === 'send' ? 'We could not send the code. Check the address and try again.' : x.message); }).then(function () { busy(f, false); });
+      }).catch(function (x) { err(f, x instanceof SyntaxError || x instanceof TypeError || x.message === 'send' ? 'We could not send the code. Check the address and try again.' : x.message); }).then(function () { busy(f, false); });
   });
   modal.querySelector('.gxl-join-f2').addEventListener('submit', function (e) {
     e.preventDefault(); var f = e.target; err(f); busy(f, true);
@@ -235,19 +353,20 @@
   document.addEventListener('click', function (e) { var t = e.target.closest('[data-gxl-join]'); if (t) { e.preventDefault(); open(); } });
   // In-article "join free" links point at Ghost's own sign-up popup (#/portal/signup), which asks for a name and says nothing
   // about what a member gets. Send them to this box instead: email only, with the one-line promise (agent003 542fe7111e).
-  document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href*="#/portal/signup"]'); if (a && !e.metaKey && !e.ctrlKey && e.button === 0) { e.preventDefault(); e.stopPropagation(); open(); } }, true);
-  if (location.hash === '#join' || location.hash === '#/portal/signup') open();
+  document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href*="#/portal/signup"]'); if (a && !e.metaKey && !e.ctrlKey && e.button === 0) { e.preventDefault(); e.stopPropagation(); window.gxlJoin.open(); } }, true);
+  if (!document.body.dataset.gxlMember && (location.hash === '#join' || location.hash === '#/portal/signup')) open();
+  window.addEventListener("hashchange", function () { if (location.hash === "#join" || location.hash === "#/portal/signup") window.gxlJoin.open(); });
   // After the code: subscribe the now signed-in member to the weekly letter, once.
   var flag = null; try { flag = localStorage.getItem('gxl-join-sub'); } catch (x) {}
   if (document.body.getAttribute('data-gxl-member') === '1' && flag) {
     fetch('/members/api/member/', { method: 'PUT', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ newsletters: [{ id: NEWSLETTER }] }) })
-      .then(function (r) { if (r.ok) { try { localStorage.removeItem('gxl-join-sub'); } catch (x) {} var t = document.createElement('div'); t.className = 'gxl-toast'; t.textContent = "You're in. One letter a week, free."; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500); } });
+      .then(function (r) { if (r.ok) { try { localStorage.removeItem('gxl-join-sub'); } catch (x) {} var t = document.createElement('div'); t.className = 'welcome'; t.innerHTML = 'You’re in. While you wait for Friday, <a href="/gen-x-age-card-calculator/">make your age card</a> or <a href="/how-feral-was-your-childhood-quiz/">try the childhood quiz</a>.'; document.querySelector('.mast').after(t); } });
   }
   window.gxlJoin = { open: open, close: close, state: state, show: show };
 })();
 /* Continue with Google (only when /gxl-api/config returns a client ID). Google's script loads only when the join box opens. */
 (function () {
-  var box = document.querySelector('.gxl-join-google'); if (!box || !window.gxlJoin) return;
+  var box = document.querySelector('.gxl-join-google'); if (document.body.dataset.gxlMember || !box || !window.gxlJoin) return;
   var loaded = false, origOpen = window.gxlJoin.open;
   function onCred(resp) {
     var err = document.querySelector('.gxl-join-f1 .gxl-join-err'); if (err) err.textContent = '';
