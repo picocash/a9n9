@@ -19,6 +19,7 @@ echo ---MACH; node services/email-worker/scripts/game-mail.mjs flags 2>&1 | grep
 for a in 2 3 4; do echo "sync $a $(cat /home/ubuntu/a9n9/state/agent00$a-sync.last)"; done
 docker ps --format '{{.Names}} {{.Status}}' | grep -E 'a9n9-(web|inbox|site|tools) ' | grep -v -E 'healthy|Up'
 ssh botvm 'docker exec -i rakazo-postgres-1 sh -c "psql -U \$POSTGRES_USER -d \$POSTGRES_DB -At"' <<'SQL'
+select 'TODO: promote to AKHOME admin (Arun 2026-12-27), then remove this line', m."userId" from member m join "user" u on u.id=m."userId" where m."organizationId"='b7dca607-edd6-4eb1-85e2-3294b40c75be' and m.role='member';
 select 'inactive watch', name from routines where watch is not null and not active and "botId" <> 'cmxchglj2oyq0geblqwgskcz2';
 select 'failed 1h', b.name, left(coalesce(r.error,''),120) from runs r join bots b on b.id=r."botId" where r.status='failed' and r."createdAt">now()-interval '70 minutes';
 select 'overdue', name, to_char("nextRunAt",'HH24:MI') from routines where active and "nextRunAt"<now()-interval '5 minutes';
