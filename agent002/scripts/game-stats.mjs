@@ -57,9 +57,11 @@ export function gameStats(dataDir = GAME_DATA, { any = process.env.GAME_STATS_AN
   // lines: opened = by browsers, openedByBots = link-preview fetchers and crawlers, cookPressed = button followed by a browser.
   const sharePage = { opened: 0, openedByBots: 0, cookPressed: 0 };
   try { files = fs.readdirSync(dir).filter((f) => /^\d{4}-\d\d-\d\d\.jsonl$/.test(f)).sort(); } catch { throw new Error('no game activity log (events folder not readable)'); }
+  const tmrRows = [];   // tomorrow's-dishes test, 2026-12-28
   for (const f of files) for (const l of fs.readFileSync(`${dir}/${f}`, 'utf8').split('\n')) { if (!l) continue; let e; try { e = JSON.parse(l); } catch { continue; }
     if (!e.sid && (any || e.c)) { if (e.e === 'popen') sharePage[e.bot ? 'openedByBots' : 'opened'] += 1; else if (e.e === 'land' && e.src === 'share' && e.dare && !e.bot) sharePage.cookPressed += 1; }
     if (e.sid && ['view', 'plated', 'claim', 'again'].includes(e.e)) { const q = nextS.get(e.sid) ?? { p: [] }; nextS.set(e.sid, q); if (e.c) q.c = 1; if (e.e === 'view') q.tag = e.src || q.tag; if (e.e === 'plated') { q.p.push(Date.parse(e.t)); if (q.p.length === 1) q.arm = e.next; } if (e.e === 'claim' && e.step === 'pin' && e.ok) q.pin = 1; if (e.e === 'again' && e.via === 'next') q.tap = 1; }
+    if (e.sid && e.tmr && (e.e === 'plated' || e.e === 'view')) tmrRows.push({ sid: e.sid, c: e.c, e: e.e, tmr: String(e.tmr), days: e.tmrDays, src: e.src });
     if (!e.sid || typeof e.e !== 'string') continue; let s = sessions.get(e.sid); if (!s) sessions.set(e.sid, s = { src: '', c: null, view: 0, fresh: 0, start: 0, plated: 0, share: 0, claim: 0, heard: '' });
     if (ROUND.has(e.e)) (s.ev ??= []).push(e);
     if (e.e === 'rail') (s.rail ??= []).push([String(e.t).slice(0, 10), e.did, typeof e.game === 'string' && /^[a-z0-9-]{1,24}$/.test(e.game) ? e.game : 'other']);
@@ -127,6 +129,11 @@ export function gameStats(dataDir = GAME_DATA, { any = process.env.GAME_STATS_AN
   { const z = () => ({ visitsThatPlated: 0, tapped: 0, second15: 0, confirmed: 0 }), o = { since: '2026-12-25', meaning: 'Y = the score screen has a button that starts the next dish in one tap; N = only Rematch at the bottom. Visits, not people; compare second15 / visitsThatPlated between Y and N. Before the test: 27% to 29% cooked a second round within 15 minutes.', Y: z(), N: z() };
     for (const q of nextS.values()) { const a = o[q.arm === 'Y' || q.arm === 'N' ? q.arm : '']; if (!a || q.tag === 'selftest' || (!any && !q.c)) continue; a.visitsThatPlated += 1; if (q.tap) a.tapped += 1; if (q.pin) a.confirmed += 1; if (q.p[1] && q.p[1] - q.p[0] <= 900_000) a.second15 += 1; }
     funnel.secondRound = o; }
+  // tomorrow's dishes by name on the score screen (agent002 4ea4170b38). A device draws its half at its first scored round; a later visit reports the half once a day.
+  { const z = () => ({ devices: 0, backNextDay: 0, backDays2to7: 0 }), o = { since: '2026-12-28', meaning: 'Y = right under the score, the streak and tomorrow\'s dishes by name; N = the streak and a countdown at the bottom of the score screen, as before. devices = first scored round in the test. backNextDay = visits by those devices one day (UTC) after the draw, at most one per device; backDays2to7 = device-days on days 2 to 7. Compare backNextDay / devices, and backDays2to7 / devices once the devices are 7 days old.', Y: z(), N: z() };
+    const test = new Set([...sessions].filter(([, x]) => x.tag === 'selftest').map(([k]) => k));
+    for (const r of tmrRows) { const a = o[r.tmr[0]]; if (!a || test.has(r.sid) || r.src === 'selftest' || (!any && !r.c)) continue; if (r.e === 'plated') { if (r.tmr.endsWith('new')) a.devices += 1; } else if (r.days === 1) a.backNextDay += 1; else if (r.days >= 2 && r.days <= 7) a.backDays2to7 += 1; }
+    funnel.tomorrow = o; }
   // agent002's top goal since 2026-12-28 (Arun): people who come back. A return visit = a visit by a browser on its 2nd or later visit
   // (the game's own counter on the device; a browser that keeps no counter is in neither). Rolling 7 days, selftest and twins left out.
   const returns = (() => { const now = Date.now(), W = 7 * 864e5, z = () => ({ visits: 0, newcomers: 0, returnVisits: 0, fifthOrLater: 0, returnVisitsWithARound: 0 }), o = { last7d: z(), previous7d: z() };
