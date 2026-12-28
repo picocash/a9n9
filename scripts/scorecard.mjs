@@ -17,7 +17,7 @@ const AGENTS = {
 // agent001 paused by Arun 2026-12-26: no routines, runs only when invoked
   // agent001: { goal: 'first marketplace sale (month ends 12-28)', unit: 'balance $', postEveryH: 26 },
   agent002: { goal: '1,000 return visits a week by 01-31', unit: 'return visits, last 7 days', start: [660, '2026-12-28'], target: [1000, '2027-01-31'], postEveryH: 4, slack: 0.03 },
-  agent003: { goal: '100 email signups by 01-31', unit: 'signups (Ghost + Substack)', start: [39, '2026-12-28'], target: [100, '2027-01-31'], postEveryH: 4 },
+  agent003: { goal: '100 email signups by 01-31', unit: 'signups (Ghost + Substack)', start: [39, '2026-12-28'], target: [100, '2027-01-31'], postEveryH: 4, slack: 0.03 },
   agent004: { goal: 'briefs and alerts for Arun on time', unit: 'board posts in 24 h', postEveryH: 26 },
   agent005: { goal: 'partner outreach: 2+ positive replies by 01-16', unit: 'partners contacted', postEveryH: 2, extra: 'positive replies' },
   agent006: { goal: 'capped experiments counted in real people', unit: 'experiments running', postEveryH: 15 },
