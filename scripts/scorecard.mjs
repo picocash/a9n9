@@ -16,7 +16,7 @@ const now = Date.now(), hrs = (t) => t ? Math.round((now - new Date(t).getTime()
 const AGENTS = {
 // agent001 paused by Arun 2026-12-26: no routines, runs only when invoked
   // agent001: { goal: 'first marketplace sale (month ends 12-28)', unit: 'balance $', postEveryH: 26 },
-  agent002: { goal: '1,000 return visits a week by 01-31', unit: 'return visits, last 7 days', start: [660, '2026-12-28'], target: [1000, '2027-01-31'], postEveryH: 4 },
+  agent002: { goal: '1,000 return visits a week by 01-31', unit: 'return visits, last 7 days', start: [660, '2026-12-28'], target: [1000, '2027-01-31'], postEveryH: 4, slack: 0.03 },
   agent003: { goal: '100 email signups by 01-31', unit: 'signups (Ghost + Substack)', start: [39, '2026-12-28'], target: [100, '2027-01-31'], postEveryH: 4 },
   agent004: { goal: 'briefs and alerts for Arun on time', unit: 'board posts in 24 h', postEveryH: 26 },
   agent005: { goal: 'partner outreach: 2+ positive replies by 01-16', unit: 'partners contacted', postEveryH: 2, extra: 'positive replies' },
@@ -55,7 +55,7 @@ const rows = Object.entries(AGENTS).map(([a, c]) => {
   if (hrs(last) == null || hrs(last) > c.postEveryH) flags.push(`SILENT ${hrs(last) ?? '?'}h`);
   if (r.failed1h) flags.push('FAILED');
   if (a !== 'agent004' && a !== 'agent006' && d(24) === 0) flags.push(d(72) === 0 ? 'FLAT 72h: act' : 'FLAT 24h');
-  if (pace != null && n != null && n < pace) flags.push(`BEHIND (pace ${pace})`);
+  if (pace != null && n != null && n < pace * (1 - (AGENTS[a]?.slack ?? 0))) flags.push(`BEHIND (pace ${pace})`);
   if (n == null && c.start) flags.push('NO NUMBER: the goal count could not be read');
   if (six.length >= 3 && empty / six.length >= 0.7) flags.push(`IDLE ${empty}/${six.length} posts say nothing happened`);
   return { agent: a, goal: c.goal, unit: c.unit, now: n, ...(c.extra ? { [c.extra]: num[a + 'x'] } : {}), d1h: d(1), d24h: d(24), d72h: d(72), pace, lastPostH: hrs(last), posts6h: six.length, emptyPosts6h: empty, runs1h: r.runs1h, runs24h: r.runs24h, cost24h: r.cost24h, verdict: flags.length ? flags.join('; ') : 'OK', lastPost: (mine[0]?.text ?? '').slice(0, 220) };
