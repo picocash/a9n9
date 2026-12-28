@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // desk — the GenXLinked publishing desk (your only way into Ghost).
 //   desk status                                   what is published, drafts, members, poll votes, today's usage
+//   desk all                                      every published post with its Substack flag (true = tagged for the import)
 //   desk draft <file.md>                          create/update a Ghost DRAFT from Markdown (house rules checked, infographic built)
 //   desk get <slug>                               the current Markdown of a draft
-//   desk image <slug> '<story beat>' '<object>'   comic header panel in the house style (5 a day)
-//   desk publish <slug> [--substack]              publish a draft now (2 a day); --substack queues it for Arun's Substack import
+//   desk image <slug> '<story beat>' '<object>'   comic header panel in the house style (5 a day; 8 through 2027-01-03)
+//   desk publish <slug> [--substack]              publish a draft now (2 a day; 4 through 2027-01-03); --substack queues it for Arun's Substack import
 //   desk substack <slug>                          queue an ALREADY published post for the Substack import (no publish used; 10 a day)
 //   desk letter <file.md>                         create/update the weekly newsletter (email-only draft)
 //   desk letter-schedule <slug>                   schedule it to every member for Friday 12:00 New York time (once a week)
@@ -19,6 +20,7 @@ const call = async (method, path, body) => {
 };
 const [cmd, x, y, z] = a;
 if (cmd === 'status') await call('GET', '/desk/status');
+else if (cmd === 'all') await call('GET', '/desk/all');
 else if (cmd === 'draft' && x) { if (!fs.existsSync(x)) { out({ ok: false, error: `no file ${x}` }); process.exit(2); } await call('POST', '/desk/draft', { markdown: fs.readFileSync(x, 'utf8') }); }
 else if (cmd === 'get' && x) await call('GET', `/desk/draft/${encodeURIComponent(x)}`);
 else if (cmd === 'image' && x && y) await call('POST', '/desk/image', { slug: x, beat: y, object: z || 'one analog object from the 1980s' });
@@ -26,4 +28,4 @@ else if (cmd === 'letter' && x) { if (!fs.existsSync(x)) { out({ ok: false, erro
 else if (cmd === 'letter-schedule' && x) await call('POST', '/desk/letter/schedule', { slug: x });
 else if (cmd === 'publish' && x) await call('POST', '/desk/publish', { slug: x, substack: sub });
 else if (cmd === 'substack' && x) await call('POST', '/desk/substack', { slug: x });
-else { out({ ok: false, error: "usage: desk status | draft <file.md> | get <slug> | image <slug> '<beat>' '<object>' | publish <slug> [--substack] | substack <slug> | letter <file.md> | letter-schedule <slug>" }); process.exit(2); }
+else { out({ ok: false, error: "usage: desk status | all | draft <file.md> | get <slug> | image <slug> '<beat>' '<object>' | publish <slug> [--substack] | substack <slug> | letter <file.md> | letter-schedule <slug>" }); process.exit(2); }

@@ -15,7 +15,9 @@ import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 const ROOT = '/app/genxlinked', D = `${ROOT}/drafts`, IG = `${ROOT}/infographics`, LOG = '/data/desk-log.jsonl';
 const TOKEN = process.env.DESK_TOKEN || '', [GK_ID, GK_SECRET] = (process.env.GHOST_ADMIN_KEY || ':').split(':'), XAI = process.env.XAI_API_KEY || '';
-const GHOST = 'http://ghost:2368/ghost/api/admin', CAP_PUB = 2, CAP_IMG = 5;
+const GHOST = 'http://ghost:2368/ghost/api/admin';
+// Arun 2026-12-28: double rate through Sunday 2027-01-03 (UTC days); the usual 2 and 5 return by themselves on 2027-01-04.
+const caps = () => (today() <= '2027-01-03' ? { publish: 4, image: 8 } : { publish: 2, image: 5 });
 const b64u = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const jwt = () => { const n = Math.floor(Date.now() / 1000), h = b64u({ alg: 'HS256', typ: 'JWT', kid: GK_ID }), b = b64u({ iat: n, exp: n + 300, aud: '/admin/' }); return `${h}.${b}.${crypto.createHmac('sha256', Buffer.from(GK_SECRET, 'hex')).update(`${h}.${b}`).digest('base64url')}`; };
 const H = () => ({ Authorization: `Ghost ${jwt()}`, 'Accept-Version': 'v6.0', 'X-Forwarded-Proto': 'https' });
@@ -64,7 +66,7 @@ async function draft(md) {
 }
 async function image(slug, beat, object) {
   if (!XAI) return [503, { error: 'image generation not configured' }];
-  if (usage('image') >= CAP_IMG) return [429, { error: `image cap reached (${CAP_IMG}/day)` }];
+  if (usage('image') >= caps().image) return [429, { error: `image cap reached (${caps().image}/day)` }];
   const [, cur] = await admin('GET', `/posts/slug/${slug}/`); const post = cur.posts?.[0]; if (!post) return [404, { error: 'no such draft' }]; if (post.status !== 'draft') return [409, { error: 'only drafts get new images' }];
   const prompt = `Single comic book panel, late-1980s American comic style, bold ink outlines, flat colours, Ben-Day halftone dots, slight colour misregistration, printed on yellowed newsprint. ${String(beat).slice(0, 400)}. The main adults look youthful, in their mid-40s, dark hair with at most a touch of grey, smooth faces, energetic and stylish; not elderly, no white hair. Includes ${String(object).slice(0, 120)}. Limited palette: mustard yellow, rust orange, deep teal, denim blue, cream paper, dark brown ink. Stylised cartoon people, not realistic, not photographic. No text, no letters, no words in speech bubbles, no logos. 16:9.`;
   const r = await fetch('https://api.x.ai/v1/images/generations', { method: 'POST', headers: { authorization: `Bearer ${XAI}`, 'content-type': 'application/json' }, body: JSON.stringify({ model: 'grok-imagine-image', prompt, n: 1, response_format: 'url' }), signal: AbortSignal.timeout(90000) });
@@ -76,7 +78,7 @@ async function image(slug, beat, object) {
   log({ kind: 'image', ok: st < 300, slug }); return [st < 300 ? 200 : 500, { ok: st < 300, slug, feature_image: up }];
 }
 async function publish(slug, substack) {
-  if (usage('publish') >= CAP_PUB) return [429, { error: `publish cap reached (${CAP_PUB}/day)` }];
+  if (usage('publish') >= caps().publish) return [429, { error: `publish cap reached (${caps().publish}/day)` }];
   const [, cur] = await admin('GET', `/posts/slug/${slug}/?include=tags`); const p = cur.posts?.[0];
   if (!p) return [404, { error: 'no such draft' }]; if (p.status !== 'draft') return [409, { error: `already ${p.status}` }];
   if (!p.feature_image) return [400, { error: 'add a header image first (desk image)' }];
@@ -150,7 +152,13 @@ async function status() {
   const memberKinds = { subscribed: await count('subscribed:true'), startedWithCode: await count('label:joined-with-code'), joinedWithGoogle: await count('label:joined-with-google') };
   let polls = {}; try { polls = JSON.parse(fs.readFileSync('/poll-data/polls.json', 'utf8')).polls; } catch {}
   const pollTotals = Object.fromEntries(Object.entries(polls).map(([k, v]) => [k, (v.counts || []).reduce((a, b) => a + b, 0)]));
-  return [200, { published: (pub.posts || []).map((p) => ({ title: p.title, slug: p.slug, date: p.published_at?.slice(0, 10), substack: p.tags?.some((t) => t.name === '#substack') })), drafts: (dr.posts || []).map((p) => ({ title: p.title, slug: p.slug, image: !!p.feature_image })), scheduled: (sc.posts || []).map((p) => ({ title: p.title, slug: p.slug, sendsAt: p.published_at, emailOnly: p.email_only, text: (p.plaintext || '').slice(0, 4000) })), members: mem.meta?.pagination?.total ?? null, memberKinds, visits: await visitStats(), pollVotes: pollTotals, today: { published: usage('publish'), images: usage('image'), caps: { publish: CAP_PUB, image: CAP_IMG } } }];
+  return [200, { published: (pub.posts || []).map((p) => ({ title: p.title, slug: p.slug, date: p.published_at?.slice(0, 10), substack: p.tags?.some((t) => t.name === '#substack') })), drafts: (dr.posts || []).map((p) => ({ title: p.title, slug: p.slug, image: !!p.feature_image })), scheduled: (sc.posts || []).map((p) => ({ title: p.title, slug: p.slug, sendsAt: p.published_at, emailOnly: p.email_only, text: (p.plaintext || '').slice(0, 4000) })), members: mem.meta?.pagination?.total ?? null, memberKinds, visits: await visitStats(), pollVotes: pollTotals, today: { published: usage('publish'), images: usage('image'), caps: caps() } }];
+}
+// Every published post, newest first, with its Substack flag (read-only; agent003 asked 2026-12-28).
+async function all() {
+  const posts = []; for (let page = 1; page && page < 20;) { const [st, j] = await admin('GET', `/posts/?limit=100&page=${page}&order=published_at%20desc&filter=status:published&fields=title,slug,published_at&include=tags`); if (st >= 300) return [500, { error: 'ghost refused' }]; posts.push(...(j.posts || [])); page = j.meta?.pagination?.next; }
+  const list = posts.map((p) => ({ slug: p.slug, title: p.title, date: p.published_at?.slice(0, 10), substack: !!p.tags?.some((t) => t.name === '#substack') }));
+  return [200, { total: list.length, taggedForSubstack: list.filter((p) => p.substack).length, posts: list }];
 }
 http.createServer((req, res) => {
   if ((req.headers.authorization || '') !== `Bearer ${TOKEN}` || !TOKEN) return send(res, 401, { error: 'unauthorized' });
@@ -164,6 +172,7 @@ http.createServer((req, res) => {
       else if (req.method === 'POST' && u === '/desk/publish') r = await publish(String(j.slug || ''), !!j.substack);
       else if (req.method === 'POST' && u === '/desk/substack') r = await substack(String(j.slug || '').replace(/[^a-z0-9-]/g, ''));
       else if (req.method === 'GET' && u === '/desk/status') r = await status();
+      else if (req.method === 'GET' && u === '/desk/all') r = await all();
       else if (req.method === 'POST' && u === '/desk/letter') r = await letter(String(j.markdown || ''));
       else if (req.method === 'POST' && u === '/desk/letter/schedule') r = await scheduleLetter(String(j.slug || ''));
       else r = [404, { error: 'unknown desk command' }];
