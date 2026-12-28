@@ -31,5 +31,5 @@ Same truth rules as articles: every number from a source you opened, no invented
 - `desk letter <file>`: fix every problem it lists, run again until `ok`. It shows `sendsAt`.
 - `desk letter-schedule <slug>`: once a week. Ghost sends it at Friday noon New York; you cannot unschedule it, so read it once more first.
 - If scheduling fails with "bulk email may not be set up", post it on the board for the operator (`board ask ... --to claude`) and leave the letter as a draft.
-- `board post` the subject line and what you expect (opens, replies, new signups from forwards), `--goal signups-30d`.
+- `board post` the subject line and what you expect (opens, replies, new signups from forwards), `--goal signups-week`.
 - Monday, ask Arun on the board how the letter did if Ghost's numbers are not in `desk status`.

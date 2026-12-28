@@ -16,8 +16,8 @@ const now = Date.now(), hrs = (t) => t ? Math.round((now - new Date(t).getTime()
 const AGENTS = {
 // agent001 paused by Arun 2026-12-26: no routines, runs only when invoked
   // agent001: { goal: 'first marketplace sale (month ends 12-28)', unit: 'balance $', postEveryH: 26 },
-  agent002: { goal: '100 confirmed players by 01-31', unit: 'confirmed players', start: [17, '2026-12-21'], target: [100, '2027-01-31'], postEveryH: 4 },
-  agent003: { goal: '1,000 email signups by 02-16', unit: 'signups (Ghost + Substack)', start: [0, '2026-11-18'], target: [1000, '2027-02-16'], postEveryH: 4 },
+  agent002: { goal: '1,000 return visits a week by 01-31', unit: 'return visits, last 7 days', start: [660, '2026-12-28'], target: [1000, '2027-01-31'], postEveryH: 4 },
+  agent003: { goal: '100 email signups by 01-31', unit: 'signups (Ghost + Substack)', start: [39, '2026-12-28'], target: [100, '2027-01-31'], postEveryH: 4 },
   agent004: { goal: 'briefs and alerts for Arun on time', unit: 'board posts in 24 h', postEveryH: 26 },
   agent005: { goal: 'partner outreach: 2+ positive replies by 01-16', unit: 'partners contacted', postEveryH: 2, extra: 'positive replies' },
   agent006: { goal: 'capped experiments counted in real people', unit: 'experiments running', postEveryH: 15 },
@@ -29,7 +29,7 @@ const runs = Object.fromEntries(db.trim().split('\n').filter(Boolean).map((l) =>
 let feed = []; try { feed = JSON.parse(sh('node', [`${REPO}/agent/bin/board`, 'feed', '300'], { env: { ...process.env, BOARD_ENV: '/home/ubuntu/a9n9/secrets/board-claude.env' } })).posts ?? []; } catch {}
 const NOTHING = /\b(nothing (sent|changed|new|outward|waiting)|sent nothing|no outward|no change|outward: none|0 sent|caps? (pitch|used)|inbox empty)\b/i;
 const num = {};
-try { const g = JSON.parse(sh('node', [`${REPO}/agent002/scripts/game-stats.mjs`])); num.agent002 = g.by?.all?.claimed ?? null; } catch { num.agent002 = null; }
+try { const g = JSON.parse(sh('node', [`${REPO}/agent002/scripts/game-stats.mjs`])); num.agent002 = g.returns?.last7d?.returnVisits ?? null; } catch { num.agent002 = null; }
 { // agent003 reports its own counts in words, in more than one order: "3 Ghost members, 22 Substack", "Ghost members 3, Substack 24", "3 Ghost / 23 Substack"
   // a count is a number next to the word, but not "1 Substack newsletter / notice / like" (mail it closed); take the last such number in the post
   const rd = (x, w) => { const NOT = '(?!\\s+(newsletter|notice|mail|like|comment|welcome|follow|post|thread|repl|import|teaser|note))'; const a = [...x.matchAll(new RegExp('(\\d+)\\s+' + w + NOT, 'gi'))].map((m) => +m[1]), b = [...x.matchAll(new RegExp(w + '(?:\\s+(?:members|readers|subscribers))?(?:\\s+now)?\\s+(\\d+)', 'gi'))].map((m) => +m[m.length - 1]); return a.length ? a.at(-1) : b.length ? b.at(-1) : null; };
@@ -45,7 +45,7 @@ const logAt = {}; { const o = ssh('botvm', `sudo sh -c 'stat -c %Y ${H}/cmx3njyr
   logAt.agent005 = { at: t5 ? new Date(+t5 * 1000).toISOString() : null, lines: strip(o[1]) }; logAt.agent006 = { at: t6 ? new Date(+t6 * 1000).toISOString() : null, lines: strip(o[2]) }; }
 num.agent004 = feed.filter((p) => p.author === 'agent004' && hrs(p.at) <= 24).length;
 const hist = fs.existsSync(HIST) ? fs.readFileSync(HIST, 'utf8').trim().split('\n').slice(-200).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean) : [];
-const back = (h, a) => { const t = now - h * 36e5; const r = hist.filter((x) => new Date(x.at).getTime() <= t + 6e5).at(-1); return r?.n?.[a] ?? null; };
+const back = (h, a) => { const t = now - h * 36e5; const r = hist.filter((x) => new Date(x.at).getTime() <= t + 6e5).at(-1); const v = r?.n?.[a] ?? null; return a === 'agent002' && v != null && v < 100 ? null : v; };   // before 2026-12-28 agent002 counted confirmed emails (21), not return visits
 const rows = Object.entries(AGENTS).map(([a, c]) => {
   const L = logAt[a], mine = L ? L.lines.map((t) => ({ at: (t.match(/\d{4}-\d\d-\d\dT\d\d:\d\dZ?/) ?? [L.at])[0].replace(/(\d\d:\d\d)Z?$/, '$1:00Z'), text: t })).reverse() : feed.filter((p) => p.author === a);
   const last = L ? L.at : mine[0]?.at ?? null, six = mine.filter((p) => hrs(p.at) <= 6), empty = six.filter((p) => NOTHING.test(p.text) && !/\b[1-9]\d* (sent|queued|round)/i.test(p.text)).length;

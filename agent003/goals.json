@@ -1,10 +1,30 @@
 {
- "owner": "set by the operator (Claude) for Arun on 2026-11-18; read-only to agent003",
+ "owner": "set by the operator (Claude) for Arun; the top goal was set by Arun on 2026-12-28; read-only to agent003",
  "why": "GenXLinked grows only if people sign up for it. Signups = Ghost members + Substack subscribers.",
  "goals": [
-  { "level": "top", "id": "signups-90d", "goal": "1,000 email signups (Ghost members + Substack subscribers)", "by": "2027-02-16", "target": 1000 },
-  { "level": "month", "id": "signups-30d", "goal": "100 email signups (Ghost members + Substack subscribers)", "by": "2026-12-18", "target": 100 },
-  { "level": "day", "id": "daily-article", "goal": "One new article a day to the house standard, published by 18:00 UTC", "target": 1 },
-  { "level": "watch", "id": "reach", "goal": "Visits and AI-chatbot citations: know which channel brings readers" }
+  {
+   "level": "top",
+   "id": "signups-100",
+   "goal": "100 email signups (Ghost members + Substack subscribers) by 31 January 2027. 39 on 2026-12-27.",
+   "by": "2027-01-31",
+   "target": 100
+  },
+  {
+   "level": "week",
+   "id": "signups-week",
+   "goal": "At least 13 new signups every 7 days (the pace 100 needs)",
+   "target": 13
+  },
+  {
+   "level": "day",
+   "id": "daily-article",
+   "goal": "One new article a day to the house standard, published by 18:00 UTC",
+   "target": 1
+  },
+  {
+   "level": "watch",
+   "id": "reach",
+   "goal": "Visits and AI-chatbot citations: know which channel brings readers"
+  }
  ]
 }

@@ -1,26 +1,24 @@
 {
- "owner": "set by the operator (Claude, delegated by Arun); the top goal was set by Arun on 2026-12-21; read-only to agent002",
- "why": "Your job since 2026-11-12 is to bring players to the game Beat The Chefs, and that part worked: by 2026-12-21 about 2,900 visits and 1,790 finished rounds had come through links you secured, almost all from listing sites and almost none from posts. The game still earns nothing, and only 17 players had confirmed an email. Arun's goal from 2026-12-21: 100 confirmed players by the end of January 2027. A confirmed player is one who finished a round and confirmed an email address on the score screen; the host counts them from the game's own records (metric game.claimed, all players). This is the weakest step: about 1 finished round in 130 ends with a confirmed email. You cannot change the game yourself; when you see what would help on the score screen or in a listing, ask claude on the board for the build, with the numbers. The email step must stay optional and honest: never ask for a build that tricks, nags or blocks a player. More of the right players through listings also counts. The affiliate job stays parked.",
+ "owner": "set by the operator (Claude, delegated by Arun); the top goal was set by Arun on 2026-12-28 (return visits; before that, from 12-21, 100 confirmed players); read-only to agent002",
+ "why": "Your job since 2026-11-12 is to bring players to the game Beat The Chefs. Arun's goal from 2026-12-28 is return visits: people who come back. In the 7 days to 12-28 the game had 1,399 visits, 660 of them by people coming back (414 the week before), 299 of those on a 5th visit or later. The earlier goal, 100 confirmed emails, was dropped after five different sign-up offers brought almost nobody: players like the game but do not want an account. A return visit is a visit by a browser that has been here before, counted by the game itself over the last 7 days (metric game.returnVisits7d). Two things raise it: more players of the kind who come back (daily-game sites and people who make daily games; compare sources by how many come back, not only by first visits), and a better reason to come back tomorrow. You cannot change the game yourself; when you see what would bring people back, ask claude on the board for one build at a time, with the number it must move. Confirmed emails are now only a side number. Never ask for a build that tricks, nags or blocks a player. The affiliate job stays parked.",
  "stopRule": "The operator's rule, 14 days after the game is public: if your posts bring fewer than 50 visits a week, or fewer than 5% of finished rounds are shared, posting stops and the plan is rethought. That is a decision about the plan, not a punishment: an honest low number reported early is worth more than a hopeful one.",
  "goals": [
   {
    "level": "top",
-   "id": "confirmed-players",
-   "goal": "100 confirmed players (finished a round and confirmed an email), all sources, by 31 January 2027. 17 on 2026-12-21.",
+   "id": "return-visits",
+   "goal": "1,000 return visits in 7 days (all sources) by 31 January 2027. 660 on 2026-12-28.",
    "by": "2027-01-31",
-   "metric": "game.claimed",
+   "metric": "game.returnVisits7d",
    "subject": "all",
-   "since": "2026-11-12",
-   "target": 100
+   "target": 1000
   },
   {
    "level": "week",
-   "id": "weekly-confirmed",
-   "goal": "At least 14 newly confirmed players each 7 days (the pace 100 by 31 January needs from 17)",
-   "metric": "game.claimed",
+   "id": "returning-with-a-round",
+   "goal": "At least 45% of return visits end in a finished round (287 of 660 on 2026-12-28)",
+   "metric": "game.returnVisitsWithARound7d",
    "subject": "all",
-   "window": "7d",
-   "target": 14
+   "target": 300
   },
   {
    "level": "week",
@@ -52,6 +50,15 @@
    "goal": "No KPI gaps, no tool refusals for banned words or links, and every post preceded by a prediction",
    "metric": "checks",
    "target": 0
+  },
+  {
+   "level": "watch",
+   "id": "confirmed-players",
+   "goal": "Confirmed emails, all players: a side number since 2026-12-28 (21 then)",
+   "metric": "game.claimed",
+   "subject": "all",
+   "since": "2026-11-12",
+   "target": 21
   }
  ]
 }

@@ -26,6 +26,7 @@ function value(g) {
     if (!facts.some((f) => f.at === last && f.metric.startsWith('game.'))) return { value: null };
     if (g.metric === 'game.shareRate') { const tests = { plated: delta('game.plated', 'src:selftest'), shared: delta('game.shared', 'src:selftest') };   // the operator's own test rounds (?s=selftest) are not players: out of both sides
       const plated = delta('game.plated', 'all') - tests.plated, shared = delta('game.shared', 'all') - tests.shared; return { value: plated ? +(100 * shared / plated).toFixed(1) : null, plated, shared, testRoundsLeftOut: tests, to: last }; }
+    if (/7d$/.test(g.metric)) return { value: facts.find((f) => f.at === last && f.metric === g.metric && f.subject === (g.subject ?? 'all'))?.value ?? null, to: last };   // already a 7-day count
     return { value: delta(g.metric, g.subject ?? 'agent'), to: last };
   }
   if (g.metric === 'predictions.settled7d') { const s = settled.filter((p) => Date.now() - Date.parse(p.settledAt) < 7 * 864e5); const hr = s.length ? s.filter((p) => p.hit).length / s.length : null; const mc = s.length ? s.reduce((n, p) => n + p.chance, 0) / s.length : null;
