@@ -24,6 +24,8 @@ select 'inactive watch', name from routines where watch is not null and not acti
 select 'failed 1h', b.name, left(coalesce(r.error,''),120) from runs r join bots b on b.id=r."botId" where r.status='failed' and r."createdAt">now()-interval '70 minutes';
 select 'overdue', name, to_char("nextRunAt",'HH24:MI') from routines where active and "nextRunAt"<now()-interval '5 minutes';
 SQL
+# a server that restarted in the last 2 hours, or cannot be reached (2026-12-28: all three went down for 4 minutes and nobody noticed for 5 hours)
+for h in beatthechefs genxlinked botvm; do up=$(ssh -n -o BatchMode=yes -o ConnectTimeout=8 $h "cut -d. -f1 /proc/uptime" 2>/dev/null); if [ -z "$up" ]; then echo "SERVER $h UNREACHABLE"; elif [ "$up" -lt 7200 ]; then echo "SERVER $h RESTARTED $((up/60)) min ago"; fi; done
 echo ---GAME; ssh -n beatthechefs 'cd /home/ubuntu/source/a9n9 && GAME_DATA=/var/lib/beatthechefs /home/ubuntu/.nvm/versions/node/v22.22.1/bin/node agent002/scripts/game-stats.mjs | python3 -c "
 import json,sys
 j=json.load(sys.stdin); d=j[\"funnel\"][\"claim\"].get(\"armsE\") or {}; print(\"A\",d.get(\"A\")); print(\"E\",d.get(\"E\")); print(\"secondRound\", {k: j[\"funnel\"][\"secondRound\"][k] for k in \"YN\"}); print(\"tomorrow\", {k: j[\"funnel\"][\"tomorrow\"][k] for k in \"YN\"}); print(\"claimed all\", j[\"by\"][\"all\"][\"claimed\"], \"| mail-day\", j[\"by\"].get(\"src:mail-day\"))"; sudo journalctl -u beatthechefs --since "-70 min" --no-pager | grep -i -E "error|failed" | tail -3'
