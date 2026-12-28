@@ -1,23 +1,36 @@
 {{!< default}}
 <main class="gxl-home wrap">
+ {{!-- The newest article leads the page, so a returning reader sees at once that today has something new --}}
+ {{#get "posts" filter="tag:-hash-callout+slug:-how-feral-was-your-childhood-quiz" include="tags" limit="1"}}
+ {{#foreach posts}}
+ <section class="cover lead">
+  <div class="intro">
+   <div class="eyebrow"><b aria-hidden="true">✹</b> Newest &middot; <time datetime="{{date format="YYYY-MM-DD"}}">{{date format="D MMM YYYY"}}</time></div>
+   <h1><a href="{{url}}">{{title}}</a></h1>
+   <p>{{excerpt words="30"}}</p>
+   <div class="read-row"><a class="read" href="{{url}}">Read it <span aria-hidden="true">&rarr;</span></a><small>{{reading_time}}</small></div>
+  </div>
+  {{#if feature_image}}<a class="panel" href="{{url}}" aria-label="{{title}}"><img src="{{img_url feature_image size="xl"}}" alt="{{feature_image_alt}}" fetchpriority="high"></a>{{/if}}
+ </section>
+ {{/foreach}}{{/get}}
  {{#get "posts" filter="slug:how-feral-was-your-childhood-quiz" include="tags"}}
  {{#foreach posts}}
- <section class="cover">
+ <section class="cover quiz">
   <div class="intro">
    <div class="eyebrow"><b aria-hidden="true">✹</b> Two-minute quiz</div>
-   <h1><a href="{{url}}">{{title}}</a></h1>
+   <h2><a href="{{url}}">{{title}}</a></h2>
    <template id="quiz-source">{{content}}</template>
    <div id="play">
     <div class="step"><span></span><progress></progress><button type="button" hidden>Back</button></div>
    </div>
    <a class="quiz-story" href="{{url}}">Take the quiz &rarr;</a>
   </div>
-  <a class="panel" href="{{url}}" aria-label="{{title}}"><img src="{{img_url feature_image size="xl"}}" alt="{{feature_image_alt}}" fetchpriority="high"></a>
+  <a class="panel" href="{{url}}" aria-label="{{title}}"><img src="{{img_url feature_image size="xl"}}" alt="{{feature_image_alt}}" loading="lazy"></a>
  </section>
  {{/foreach}}{{/get}}
  <section>
   <header class="shelf"><h2>Latest stories</h2><div></div><button aria-label="Previous stories">←</button><button aria-label="Next stories">→</button></header>
-  <div class="stories reel">{{#get "posts" filter="tag:-hash-callout+slug:-how-feral-was-your-childhood-quiz" include="tags" limit="12"}}{{#foreach posts}}{{> "gxl-card"}}{{/foreach}}{{/get}}</div>
+  <div class="stories reel">{{#get "posts" filter="tag:-hash-callout+slug:-how-feral-was-your-childhood-quiz" include="tags" limit="13"}}{{#foreach posts from="2"}}{{> "gxl-card"}}{{/foreach}}{{/get}}</div>
  </section>
  <div class="letter-slot"></div>
  <section>

@@ -616,3 +616,11 @@ body[data-gxl-member] :is(.letter-slot,.gxl-join,[data-gxl-join],a[href*="#/port
  .gh-content .gxl-stats + figure.kg-card{margin-top:18px!important}
  .gxl-home .reel{height:var(--current-story,auto);overflow-y:hidden;align-items:start}
 }
+/* Home: the newest article leads; the quiz sits below it as a smaller feature (Arun 2026-12-28) */
+.cover.lead{padding-bottom:44px}
+.cover.lead .eyebrow time{color:var(--ink)}
+.cover.quiz{padding:36px 0 56px;border-top:2px solid var(--ink);grid-template-columns:52% 36%}
+.cover.quiz .intro h2{font:400 clamp(28px,3vw,40px)/1.06 var(--heavy);letter-spacing:-.045em;color:var(--ink);margin:12px 0 16px}
+.cover.quiz .intro h2 a:hover{color:var(--gxl-rust)}
+.story small time{font-weight:750;color:var(--ink)}
+@media(max-width:740px){.cover.lead{padding-bottom:30px}.cover.quiz{padding:26px 0 34px}.cover.quiz .panel{display:none}.cover.quiz .intro h2{font-size:clamp(26px,7.4vw,34px)}}
