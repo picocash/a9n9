@@ -61,6 +61,7 @@ try {
   const g = gameStats(); const body = JSON.stringify(g); const receipt = sha(body); if (!fs.existsSync(`${RAW}/${receipt}.json`)) fs.writeFileSync(`${RAW}/${receipt}.json`, body);
   add({ t: 'receipt', at, run, source: 'game', url: 'apps/cookgame/data/events (summary)', receipt });
   for (const [subject, v] of Object.entries(g.by)) for (const m of ['visits', 'newcomers', 'started', 'plated', 'shared', 'claimed']) fact(receipt, `game.${m}`, subject, v[m], 'cumulative');
+  for (const [src, v] of Object.entries(g.returns?.bySource ?? {})) for (const m of ['visits', 'newcomers', 'returnVisits']) fact(receipt, `game.${m}7d`, src === 'untagged' ? 'src:untagged' : `src:${src}`, v[m], 'window7d');
   if (g.returns) for (const m of ['visits', 'newcomers', 'returnVisits', 'fifthOrLater', 'returnVisitsWithARound']) fact(receipt, `game.${m}7d`, 'all', g.returns.last7d[m], 'window7d');
   for (const [m, v] of Object.entries(g.sharePage ?? {})) fact(receipt, `game.${m}`, 'sharepage', v, 'cumulative');
   if (g.rail) { fact(receipt, 'game.shown', 'rail', g.rail.shown, 'cumulative'); fact(receipt, 'game.clicks', 'rail', g.rail.clicks, 'cumulative'); for (const [game, n] of Object.entries(g.rail.clicksByGame)) fact(receipt, 'game.clicks', `railgame:${game}`, n, 'cumulative'); }
