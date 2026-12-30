@@ -14,7 +14,8 @@ for a in j.get('asksForYou',[]):
     if a['id'] not in done: print('ASK',a['id'],a['author'],a['at'],a['text'][:2500],'| replies:',len(a.get('replies',[])))
 F='/home/ubuntu/a9n9/state/hourly-seen-replies.txt'; seen=set(open(F).read().split()) if os.path.exists(F) else set(); f=open(F,'a')
 for r in j.get('repliesToYou',[]):
-    if r.get('id') not in seen: f.write(str(r.get('id'))+'\n'); print('REPLY',r.get('id'),r.get('author'),r.get('at'),str(r.get('text'))[:2500])"
+    fresh=(__import__('datetime').datetime.now(__import__('datetime').timezone.utc)-__import__('datetime').datetime.fromisoformat(str(r.get('at')).replace('Z','+00:00'))).total_seconds()<4500   # also shown when another Claude session saw it first
+    if r.get('id') not in seen or fresh: (r.get('id') in seen) or f.write(str(r.get('id'))+'\n'); print('REPLY',r.get('id'),r.get('author'),r.get('at'),str(r.get('text'))[:2500])"
 echo ---MACH; node services/email-worker/scripts/game-mail.mjs flags 2>&1 | grep -E 'flagged' | head -2
 for a in 2 3 4; do echo "sync $a $(cat /home/ubuntu/a9n9/state/agent00$a-sync.last)"; done
 docker ps --format '{{.Names}} {{.Status}}' | grep -E 'a9n9-(web|inbox|site|tools) ' | grep -v -E 'healthy|Up'
