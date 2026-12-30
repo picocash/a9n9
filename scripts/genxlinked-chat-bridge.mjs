@@ -34,7 +34,8 @@ if (top === st.top && !process.argv.includes('--force')) process.exit(0);
 const names = Object.fromEntries(ssh('docker exec -i rakazo-postgres-1 sh -c \'psql -U $POSTGRES_USER -d $POSTGRES_DB -At -F "\t"\'', `select b.id, b.name from chat_group_members m join bots b on b.id = m."botId" where m."groupId"='${GROUP}';`).trim().split('\n').map((l) => l.split('\t')));
 const res = rpc([{ path: 'threads/messages', as: 'm', input: { groupId: GROUP } }]).m;
 const msgs = ((res.json ?? res).messages ?? []).slice(-KEEP);
-const text = (m) => (m.blocks ?? []).filter((b) => b.kind === 'text').map((b) => b.text ?? '').join('\n').trim();
+// a message that @-names one bot is stored as a 'handoff' block, not 'text': both carry .text (2026-12-30: handoffs showed as "(no text)")
+const text = (m) => (m.blocks ?? []).filter((b) => b.kind === 'text' || b.kind === 'handoff').map((b) => b.text ?? '').join('\n').trim();
 const body = msgs.map((m) => {
   const who = m.role === 'user' ? 'Arun' : (names[m.botId] ?? 'a bot'); let t = text(m); if (t.length > MAX_CHARS) t = `${t.slice(0, MAX_CHARS)}\n[cut here; ${t.length} characters in the chat]`;
   return `## #${m.seq} · ${who} · ${String(m.createdAt).slice(0, 16).replace('T', ' ')} UTC\n\n${t || '(no text)'}\n`;
