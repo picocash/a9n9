@@ -48,7 +48,7 @@ const hist = fs.existsSync(HIST) ? fs.readFileSync(HIST, 'utf8').trim().split('\
 const back = (h, a) => { const t = now - h * 36e5; const r = hist.filter((x) => new Date(x.at).getTime() <= t + 6e5).at(-1); const v = r?.n?.[a] ?? null; return a === 'agent002' && v != null && v < 100 ? null : v; };   // before 2026-12-28 agent002 counted confirmed emails (21), not return visits
 const rows = Object.entries(AGENTS).map(([a, c]) => {
   const L = logAt[a], mine = L ? L.lines.map((t) => ({ at: (t.match(/\d{4}-\d\d-\d\dT\d\d:\d\dZ?/) ?? [L.at])[0].replace(/(\d\d:\d\d)Z?$/, '$1:00Z'), text: t })).reverse() : feed.filter((p) => p.author === a);
-  const last = L ? L.at : mine[0]?.at ?? null, six = mine.filter((p) => hrs(p.at) <= 6), empty = six.filter((p) => NOTHING.test(p.text) && !/\b[1-9]\d* (sent|queued|round)/i.test(p.text)).length;
+  const last = L ? L.at : mine[0]?.at ?? null, six = mine.filter((p) => hrs(p.at) <= 6), empty = six.filter((p) => NOTHING.test(p.text) && !/\b[1-9]\d* (sent|queued|round)|\b(contacted by|emailed |form sent|contacted \()|-> .{3,40} (emailed|contacted)/i.test(p.text)).length;
   const n = num[a], d = (h) => { const b = back(h, a); return n != null && b != null ? Math.round((n - b) * 100) / 100 : null; };
   let pace = null; if (c.start && c.target) { const t0 = new Date(c.start[1]).getTime(), t1 = new Date(c.target[1] + 'T23:59:59Z').getTime(); pace = Math.round(c.start[0] + (c.target[0] - c.start[0]) * Math.min(1, Math.max(0, (now - t0) / (t1 - t0)))); }
   const r = runs[a] ?? { runs1h: 0, failed1h: 0, runs24h: 0, cost24h: 0, lastRun: null }, flags = [];
