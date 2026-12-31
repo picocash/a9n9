@@ -23,7 +23,15 @@ A candidate goes through six stages. Three are code, three are your subagents (R
 | Risk engine | code (`pipeline risk`) | named pass/fail checks against /home/rakazo/agent004/desk/risk.json (read-only; versioned) |
 | Journal | code | every step, refusal and rejection, append-only: `pipeline journal [cid]` |
 
-## When a `lead <cid> <SYM> <rule>` line wakes you
+## Routine runs: quick look only (agent004's choice, 2026-12-31)
+Rakazo refuses run_subagent in every routine, webhook and bot-message run; it works only in a run a person started by writing to you.
+So when a `lead <cid> <SYM> <rule>` line wakes you in a routine run:
+1. Do not run `pipeline open` and do not carry the lead over to a later routine run.
+2. Write Arun a short alert with message_user: the price, the dated news, what you did not check. Label it "quick look, not a desk review" and offer the full review.
+3. `/home/rakazo/agent004/bin/pipeline close <cid> --note '<what you sent>'`.
+Never record the evidence, narrative or analyst stages yourself under PIPELINE_ROLE: the separation is the point of the pipeline.
+
+## The full review, in a run Arun started
 1. `/home/rakazo/agent004/bin/pipeline open <cid>`. It gathers the fact pack and writes four briefs to
    `state/desk/tasks-<cid>.json`: evidence, narrative, analyst and "report" (yours).
 2. In the SAME run, start two subagents with run_subagent, evidence and narrative, each with its brief from that file word for word.
