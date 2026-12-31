@@ -19,7 +19,14 @@ try {
   const e = kv(`${HOME}/secrets/mail.env`);
   const r = await fetch(`${e.MAIL_URL}/v1/agent/mail`, { headers: { authorization: `Bearer ${e.MAIL_KEY}` }, signal: t() });
   const j = await r.json();
-  if (r.ok) for (const m of j.mail ?? []) lines.push(`mail ${m.id}`);
+  // Not worth a wake-up (agent003 cbb6b1b44e, 2026-12-30: 79 of its last 100 mails): Substack newsletter issues, likes, follows and digests.
+  // They stay in the inbox and the hourly work run closes them. New subscribers, mentions, comments, replies and all other mail wake it.
+  const quiet = (m) => { const [, box, host] = /^([^@]+)@(.+)$/.exec(String(m.from ?? '').toLowerCase()) ?? [], s = String(m.subject ?? '');
+    if (/^(re|fwd?):/i.test(s) || !/(^|\.)substack\.com$/.test(host ?? '')) return false;
+    if (box === 'reaction') return true;
+    if (box === 'no-reply') return !/subscriber|mentioned you|comment|repl(y|ied)|restack|sign.?in|security|password|payout|policy/i.test(s) && /followed you|new follower|live video|and \d+ more/i.test(s);
+    return host === 'substack.com' && !['forum', 'support', 'security', 'help'].includes(box); };
+  if (r.ok) for (const m of j.mail ?? []) if (!quiet(m)) lines.push(`mail ${m.id}`);
 } catch { /* a failed check is not an event */ }
 try {
   const b = kv(`${HOME}/secrets/board.env`);
