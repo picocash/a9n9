@@ -53,8 +53,12 @@ const mark = (k, v) => { if (typeof v === 'number' && v > (hw[k] ?? 0)) hw[k] = 
     const now_ = rows.filter((r) => r.at === at);
     // players only: the operator's ?s=selftest rounds are left out, so a test round wakes nobody (ask fb1a13e219)
     const nc = (subject) => now_.find((r) => r.metric === 'game.newcomers' && r.subject === subject)?.value;
-    mark('newcomers', typeof nc('all') === 'number' ? nc('all') - (nc('src:selftest') ?? 0) : undefined);
-    mark('heard', now_.filter((r) => r.metric === 'game.visits' && String(r.subject).startsWith('heard:')).reduce((s, r) => s + (r.value || 0), 0));
+    // Since 2026-12-31 per 100 (about once a day) and per 25: one line per new player woke the agent every hour and 8 of 10 posts said nothing.
+    // A source that brings players for the first time still wakes it at once: one line when a link tag reaches 5 first-time players.
+    const step = (n, by) => (typeof n === 'number' ? Math.floor(n / by) * by : undefined);
+    mark('newcomers', typeof nc('all') === 'number' ? step(nc('all') - (nc('src:selftest') ?? 0), 100) : undefined);
+    for (const r of now_.filter((x) => x.metric === 'game.newcomers' && /^src:/.test(x.subject) && x.subject !== 'src:selftest' && x.value >= 5)) lines.push(`source ${r.subject.slice(4)} brings-players`);
+    mark('heard', step(now_.filter((r) => r.metric === 'game.visits' && String(r.subject).startsWith('heard:')).reduce((s, r) => s + (r.value || 0), 0), 25));
   } catch { /* idem */ }
 }
 try { fs.writeFileSync(HW, JSON.stringify(hw)); } catch {}
