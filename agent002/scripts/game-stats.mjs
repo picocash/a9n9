@@ -136,11 +136,11 @@ export function gameStats(dataDir = GAME_DATA, { any = process.env.GAME_STATS_AN
     funnel.tomorrow = o; }
   // agent002's top goal since 2026-12-28 (Arun): people who come back. A return visit = a visit by a browser on its 2nd or later visit
   // (the game's own counter on the device; a browser that keeps no counter is in neither). Rolling 7 days, selftest and twins left out.
-  const returns = (() => { const now = Date.now(), W = 7 * 864e5, z = () => ({ visits: 0, newcomers: 0, returnVisits: 0, fifthOrLater: 0, returnVisitsWithARound: 0 }), o = { last7d: z(), previous7d: z() };
+  const returns = (() => { const now = Date.now(), W = 7 * 864e5, z = () => ({ visits: 0, newcomers: 0, newcomersStarted: 0, newcomersWithARound: 0, returnVisits: 0, fifthOrLater: 0, returnVisitsWithARound: 0 }), o = { last7d: z(), previous7d: z() };   // newcomersStarted / WithARound (2027-01-01): first-ever visits that started a round / finished one
     const bySource = {}, byVisitNumber = {};   // last 7 days; the source is the link tag of THIS visit ('' = no tag: typed, bookmarked or an untagged link), not where the player first came from
     for (const x of sessions.values()) { if (!x.vt || x.tag === 'selftest' || (!any && !x.c) || twin(x)) continue; const age = now - x.vt, b = age < W ? o.last7d : age < 2 * W ? o.previous7d : null; if (!b) continue;
-      b.visits += 1; if (x.vn === 1) b.newcomers += 1; if (x.vn > 1) { b.returnVisits += 1; if (x.plated) b.returnVisitsWithARound += 1; } if (x.vn >= 5) b.fifthOrLater += 1;
-      if (b === o.last7d) { const q = bySource[x.tag || 'untagged'] ??= z(); q.visits += 1; if (x.vn === 1) q.newcomers += 1; if (x.vn > 1) { q.returnVisits += 1; if (x.plated) q.returnVisitsWithARound += 1; } if (x.vn >= 5) q.fifthOrLater += 1;
+      b.visits += 1; if (x.vn === 1) { b.newcomers += 1; if (x.start) b.newcomersStarted += 1; if (x.plated) b.newcomersWithARound += 1; } if (x.vn > 1) { b.returnVisits += 1; if (x.plated) b.returnVisitsWithARound += 1; } if (x.vn >= 5) b.fifthOrLater += 1;
+      if (b === o.last7d) { const q = bySource[x.tag || 'untagged'] ??= z(); q.visits += 1; if (x.vn === 1) { q.newcomers += 1; if (x.start) q.newcomersStarted += 1; if (x.plated) q.newcomersWithARound += 1; } if (x.vn > 1) { q.returnVisits += 1; if (x.plated) q.returnVisitsWithARound += 1; } if (x.vn >= 5) q.fifthOrLater += 1;
         if (x.vn >= 1) { const k = x.vn >= 10 ? '10+' : String(x.vn); byVisitNumber[k] = (byVisitNumber[k] ?? 0) + 1; } } }
     return { ...o, bySource: Object.fromEntries(Object.entries(bySource).sort((p, q) => q[1].returnVisits - p[1].returnVisits)), byVisitNumber }; })();
   return { returns, files: files.length, firstDay: files[0]?.slice(0, 10) ?? null, lastDay: files.at(-1)?.slice(0, 10) ?? null, countedOnlyPublic: !any, by, sharePage, rail, funnel, plateRecords };
