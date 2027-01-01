@@ -59,6 +59,8 @@ if (qsyms.length && weekday && h >= 13 && h < 22 && now - mk.quotesAt > 10 * 60e
     const key = kv(`${HOME}/secrets/fmp.env`).FMP_API_KEY;
     for (const s of qsyms) {
       const j = await (await fetch(`https://financialmodelingprep.com/stable/quote?symbol=${encodeURIComponent(s)}&apikey=${key}`, { signal: t(10000) })).json().catch(() => null);
+      // a quote stamped on an earlier day is the last close (before the open, or a market holiday): not news, so it raises nothing
+      const ts = Array.isArray(j) ? Number(j[0]?.timestamp) : NaN; if (ts > 0 && new Date(ts * 1000).toISOString().slice(0, 10) !== day) continue;
       const px = Array.isArray(j) ? j[0]?.price : null;
       if (typeof px === 'number') for (const a of lvls) if (String(a.symbol).toUpperCase() === s && (a.dir === 'below' ? px < a.level : px > a.level)) mk.levels[`${s} ${a.dir} ${a.level} ${day}`] = px;
       if (!syms.includes(s)) continue;
