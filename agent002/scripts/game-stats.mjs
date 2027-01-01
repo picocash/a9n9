@@ -57,11 +57,13 @@ export function gameStats(dataDir = GAME_DATA, { any = process.env.GAME_STATS_AN
   // lines: opened = by browsers, openedByBots = link-preview fetchers and crawlers, cookPressed = button followed by a browser.
   const sharePage = { opened: 0, openedByBots: 0, cookPressed: 0 };
   try { files = fs.readdirSync(dir).filter((f) => /^\d{4}-\d\d-\d\d\.jsonl$/.test(f)).sort(); } catch { throw new Error('no game activity log (events folder not readable)'); }
+  const passRows = [];  // first rounds that open early, 2027-01-01
   const tmrRows = [];   // tomorrow's-dishes test, 2026-12-28
   for (const f of files) for (const l of fs.readFileSync(`${dir}/${f}`, 'utf8').split('\n')) { if (!l) continue; let e; try { e = JSON.parse(l); } catch { continue; }
     if (!e.sid && (any || e.c)) { if (e.e === 'popen') sharePage[e.bot ? 'openedByBots' : 'opened'] += 1; else if (e.e === 'land' && e.src === 'share' && e.dare && !e.bot) sharePage.cookPressed += 1; }
     if (e.sid && ['view', 'plated', 'claim', 'again'].includes(e.e)) { const q = nextS.get(e.sid) ?? { p: [] }; nextS.set(e.sid, q); if (e.c) q.c = 1; if (e.e === 'view') q.tag = e.src || q.tag; if (e.e === 'plated') { q.p.push(Date.parse(e.t)); if (q.p.length === 1) q.arm = e.next; } if (e.e === 'claim' && e.step === 'pin' && e.ok) q.pin = 1; if (e.e === 'again' && e.via === 'next') q.tap = 1; }
     if (e.sid && e.tmr && (e.e === 'plated' || e.e === 'view')) tmrRows.push({ sid: e.sid, c: e.c, e: e.e, tmr: String(e.tmr), days: e.tmrDays, src: e.src });
+    if (e.sid && ((e.pass && (e.e === 'start' || e.e === 'plated')) || (e.passArm && e.e === 'view'))) passRows.push({ sid: e.sid, c: e.c, e: e.e, arm: String(e.pass ?? e.passArm), n: e.n, days: e.passDays, total: e.total, sec: e.sec });
     if (!e.sid || typeof e.e !== 'string') continue; let s = sessions.get(e.sid); if (!s) sessions.set(e.sid, s = { src: '', c: null, view: 0, fresh: 0, start: 0, plated: 0, share: 0, claim: 0, heard: '' });
     if (ROUND.has(e.e)) (s.ev ??= []).push(e);
     if (e.e === 'rail') (s.rail ??= []).push([String(e.t).slice(0, 10), e.did, typeof e.game === 'string' && /^[a-z0-9-]{1,24}$/.test(e.game) ? e.game : 'other']);
@@ -134,6 +136,14 @@ export function gameStats(dataDir = GAME_DATA, { any = process.env.GAME_STATS_AN
     const test = new Set([...sessions].filter(([, x]) => x.tag === 'selftest').map(([k]) => k));
     for (const r of tmrRows) { const a = o[r.tmr[0]]; if (!a || test.has(r.sid) || r.src === 'selftest' || (!any && !r.c)) continue; if (r.e === 'plated') { if (r.tmr.endsWith('new')) a.devices += 1; } else if (r.days === 1) a.backNextDay += 1; else if (r.days >= 2 && r.days <= 7) a.backDays2to7 += 1; }
     funnel.tomorrow = o; }
+  // plating from 2:30 in the first three Level 1 rounds, half of the new devices (agent002 0ec8ded698). The half is drawn at a device's first
+  // round ever, kept on the device and reported once a day on later visits, like the test above.
+  { const z = () => ({ devices: 0, firstRoundFinished: 0, roundsStarted: 0, roundsFinished: 0, backNextDay: 0, backDays2to7: 0, scores: [], secs: [] }), o = { since: '2027-01-01', meaning: 'Y = the plate button opens at 2:30, N = at 4:00 as before; only new devices, only their first three Level 1 rounds. devices = first rounds ever started in the test; firstRoundFinished = visits with that first round that finished a round; back... = visits by those devices on a later day. Compare firstRoundFinished / devices first, then backNextDay / devices.', Y: z(), N: z() };
+    const test = new Set([...sessions].filter(([, x]) => x.tag === 'selftest').map(([k]) => k)), firstSid = new Set(), done = new Set();
+    const rows = passRows.filter((r) => o[r.arm] && r.arm.length === 1 && !test.has(r.sid) && (any || r.c));
+    for (const r of rows) { const a = o[r.arm]; if (r.e === 'start') { a.roundsStarted += 1; if (r.n === 1) { a.devices += 1; firstSid.add(r.sid); } } else if (r.e === 'plated') { a.roundsFinished += 1; if (Number.isFinite(r.total)) a.scores.push(r.total); if (Number.isFinite(r.sec)) a.secs.push(r.sec); if (firstSid.has(r.sid) && !done.has(r.sid)) { done.add(r.sid); a.firstRoundFinished += 1; } } else if (r.days === 1) a.backNextDay += 1; else if (r.days >= 2 && r.days <= 7) a.backDays2to7 += 1; }
+    for (const k of ['Y', 'N']) { o[k].medianScore = median(o[k].scores); o[k].medianSecondsToPlate = median(o[k].secs); delete o[k].scores; delete o[k].secs; }
+    funnel.earlyPlate = o; }
   // agent002's top goal since 2026-12-28 (Arun): people who come back. A return visit = a visit by a browser on its 2nd or later visit
   // (the game's own counter on the device; a browser that keeps no counter is in neither). Rolling 7 days, selftest and twins left out.
   const returns = (() => { const now = Date.now(), W = 7 * 864e5, z = () => ({ visits: 0, newcomers: 0, newcomersStarted: 0, newcomersWithARound: 0, returnVisits: 0, fifthOrLater: 0, returnVisitsWithARound: 0 }), o = { last7d: z(), previous7d: z() };   // newcomersStarted / WithARound (2027-01-01): first-ever visits that started a round / finished one
