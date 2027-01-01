@@ -48,7 +48,7 @@
   if (featured) {
     play.appendChild(featured);
     play.classList.add('ready');
-    document.querySelector('.intro h1 a').textContent = featured.querySelector('.gxl-quiz-title').textContent;
+    document.querySelector('.cover.quiz .intro h2 a').textContent = featured.querySelector('.gxl-quiz-title').textContent;
   }
   document.querySelectorAll('.gxl-quiz').forEach(function (el) {
     var id = el.getAttribute('data-quiz'), names = (el.getAttribute('data-names') || '').split('|');
