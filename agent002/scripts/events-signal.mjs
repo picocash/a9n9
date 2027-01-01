@@ -38,7 +38,7 @@ const TOOLS = process.env.TOOLS_URL ?? 'https://tools.a9n9.net';
 for (const m of rd(`${STATE}/parallel-monitors.json`, []).filter((x) => x.active !== false).slice(0, 5)) {
   try {
     const j = await (await fetch(`${TOOLS}/v1/monitor/${m.monitor_id}/events`, { signal: t(10000) })).json();
-    const n = (j.events ?? []).filter((e) => e.type !== 'completion' && e.type !== 'error').length;
+    const n = (j.events ?? []).filter((e) => !['completion', 'error'].includes(e.event_type ?? e.type)).length;
     if (n) lines.push(`monitor ${m.monitor_id} ${n}`);
   } catch { /* idem */ }
 }
